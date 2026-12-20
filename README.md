@@ -63,7 +63,8 @@ runtime's demo data loads as the Knowledge space *Plans: mr-home*.
 To follow along, get it beside BOSS in an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 
 ```sh
-./moq component-get mr-home   # With mr-boss and mr-mantle, which it depends on
+./moq component-get mr-boss   # With mr-mantle, which it depends on
+git clone https://github.com/moqui/mr-home.git runtime/components/addon/mr-home   # Not in addons.xml yet
 ```
 
 ## License and Contributing
