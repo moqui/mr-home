@@ -657,8 +657,10 @@ its head says what an app answers and calls). Nothing of a business's tags reach
 - **On a record that everybody finds** there are only the household's tags. One's own that is put there becomes the
   household's; when the record of somebody else is opened to all, a tag of that name takes the place of one's own there.
 - **While its writer finds the record.** Somebody's own tag is on the record of another for as long as they find it. Then
-  it is an own tag of whose record it is, by the name it has at that moment (the household's, where the record is the
-  household's). Nothing that its writer does to theirs later reaches it, and nobody tells them.
+  it is an own tag of whose record it is, by the name it has at that moment. On a record of the household it is the
+  household's only where everybody there finds the record, as everybody reads that list. Else it is an own tag of who
+  changed the record's people, if they find it, else of the first adult who does, else of the first child, and with nobody
+  left it goes. Nothing that its writer does to theirs later reaches it, and nobody tells them.
 - **One tag of a name** in what a person sees: the household's in the place of their own. Case, width and characters that
   nobody sees make no other name.
 - **Who may.** To put a tag on or take it off: who may change the record. To rename, merge, share or delete: of one's own
