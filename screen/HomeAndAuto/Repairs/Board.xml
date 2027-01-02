@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The repairs as a board (plan/design-home-auto.md §8.5): those of the list for this person, in a column for each state, with what was done in the last thirty days. A card is moved by hand, or by Move on it,
+    which asks what the repair's page asks and is for a keyboard and a phone too (RepairBoard.js). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Board##Repairs" default-menu-include="false">
+    <parameter name="words"/><parameter name="isMine"/><parameter name="assetId"/><parameter name="facilityId"/>
+    <transition name="move" method="post">
+        <parameter name="repairKey"/><parameter name="toState"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairBoard.js').move({repairKey, toState})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').withoutList('repairList', () =&gt; ec.resource.script('component://mr-home/service/ironstone/home/RepairBoard.js').find({words, isMine, assetId, facilityId}))"/>
+    </actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col-12 col-sm"><label type="h5" text="Repairs##Home"/></container>
+            <container style="col-12 col-sm-auto row q-gutter-sm">
+                <dynamic-dialog id="ReportProblemDialog" button-text="Report a problem" icon="sym_o_report" type="primary" button-style="m-touch" title="Report a problem" width="560" transition="//HomeAndAuto/Repairs/ReportProblem" condition="page.mayReport" parameter-map="{assetId:assetId || null, facilityId:facilityId || null}"/>
+                <link url="../Find" text="Search##Repairs" icon="sym_o_search" link-type="anchor-button" style="m-touch" parameter-map="{words:words || null, isMine:isMine || null, assetId:assetId || null, facilityId:facilityId || null}"/>
+            </container>
+        </container>
+        <section name="BoardOf" condition="page.isFiltered"><widgets><container style="row items-center q-gutter-sm q-mb-sm m-wrap-anywhere">
+            <label type="span" text="${words}" condition="words"/><label type="span" text="Only mine: given to me, or reported by me" condition="isMine === 'Y'"/><label type="span" text="${page.filterText}" condition="page.filterText"/>
+            <link url="." text="Show all##Repairs" icon="sym_o_close" link-type="anchor-button" style="m-touch" parameter-map="{words:null, isMine:null, assetId:null, facilityId:null}"/>
+        </container></widgets></section>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <label type="p" style="m-muted" condition="page.moreText" text="${page.moreText}"/>
+        <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; page.isFiltered" text="Nothing like that."/>
+        <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; !page.isFiltered &amp;&amp; page.seesAll" text="Nothing is broken, or nobody has said so."/>
+        <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; !page.isFiltered &amp;&amp; !page.seesAll" text="Here is what you reported and what somebody gave you to do. There is nothing now."/>
+        <section name="RepairsFound" condition="repairList.length"><widgets>
+            <form-list name="RepairBoard" list="repairList" skip-form="true" header-dialog="false" paginate="false" views="board,list">
+                <field name="repairKey"><default-field><hidden/></default-field></field>
+                <field name="repairName"><default-field title="What is wrong"><link url="//HomeAndAuto/Repairs/RepairDetail/About" text="${repairName}" link-type="anchor" style="m-wrap-anywhere" parameter-map="ids"/></default-field></field>
+                <field name="urgentText"><default-field title="Urgent##Repair"><display style="text-negative text-weight-bold"/></default-field></field>
+                <field name="state"><default-field title="State"><display text="${stateText}"/></default-field></field>
+                <field name="aboutText"><default-field title="Thing or place"><display style="m-wrap-anywhere"/></default-field></field>
+                <field name="whoText"><default-field title="Who"><display style="m-wrap-anywhere"/></default-field></field>
+                <field name="stoodText"><default-field title="Since##Repair"><display style="m-wrap-anywhere"/></default-field></field>
+                <field name="moveCard"><default-field title=""><dynamic-dialog id="MoveRepair_${repairKey}" button-text="Move" icon="sym_o_drive_file_move" type="default" button-style="m-touch" title="Move" width="480" transition="../RepairMove" condition="state !== 'done'" parameter-map="{requestId:ids.requestId, workEffortId:ids.workEffortId}"/></default-field></field>
+                <view-board group-field="state" card-title-field="repairName" card-fields="aboutText,whoText,stoodText,moveCard" badge-field="urgentText" key-fields="repairKey" parameter-name="toState"
+                        transition="move" column-order="toDo,working,waiting,done" column-labels="${page.columnLabels}"/>
+            </form-list>
+        </widgets></section>
+    </widgets>
+</screen>

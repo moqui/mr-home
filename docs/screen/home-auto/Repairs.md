@@ -31,6 +31,12 @@ The next step is the solid button. The others are under **More**, and there you 
 If somebody else was faster, your press changes nothing and you read what is so now. What you typed is still there, and so is a photo: look at the page again, and press once more if it is
 still right. So it is when somebody changed the day of a visit in the calendar. If nothing more can be done about the repair, copy what you typed, and write it under **Messages** if the others should know it.
 
+### The board
+
+**Board** in **Repairs** shows the same repairs in columns: **To do**, **Working on it**, **Waiting** and **Done**, with what was done in the last thirty days. Drag a card to **Working on it** and the repair is started, or goes on.
+Whatever needs an answer first is under **Move** on the card: what it waits for, and how it went. **Move** does all the steps, by keyboard and on a phone too. A card that you may not move there, or that somebody else changed, goes back and
+a message says why. Giving it to somebody and dropping it are on the page of the repair.
+
 ### On Today and in Search
 
 **Today** has the repairs that you were given, with the next step as its button, but for those planned for a later day. **Done** opens the page, which asks how it went. One with no day, or that waits

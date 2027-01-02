@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where a card of the board can go (plan/design-home-auto.md §8.5), as a dialog of Board: the steps of the repair's page that this person may do now, read as it opens, and then the board again. Who does it and
+    dropping it are on the page, which Open the repair leads to. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Move" default-menu-include="false" history="false">
+    <parameter name="requestId"/><parameter name="workEffortId"/>
+    <transition name="take" method="post"><parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('take', {requestId, workEffortId, expectedRevision})</script></actions><default-response url="../Board" parameter-map="away"/><error-response url="../Board" parameter-map="away"/></transition>
+    <transition name="start" method="post"><parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('start', {requestId, workEffortId, expectedRevision})</script></actions><default-response url="../Board" parameter-map="away"/><error-response url="../Board" parameter-map="away"/></transition>
+    <transition name="goOn" method="post"><parameter name="expectedRevision"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('goOn', {requestId, workEffortId, expectedRevision})</script></actions><default-response url="../Board" parameter-map="away"/><error-response url="../Board" parameter-map="away"/></transition>
+    <transition name="wait" method="post"><parameter name="expectedRevision"/><parameter name="holdReasonEnumId"/><parameter name="note" allow-html="any"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('wait', {requestId, workEffortId, expectedRevision, holdReasonEnumId, note})</script></actions><default-response url="../Board" parameter-map="away"/><error-response url="../Board" parameter-map="away"/></transition>
+    <transition name="finish" method="post"><parameter name="expectedRevision"/><parameter name="outcomeEnumId"/><parameter name="isUsable"/><parameter name="day"/><parameter name="meterValue"/><parameter name="isLess"/><parameter name="note" allow-html="any"/><parameter name="contentFile"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').act('finish', {requestId, workEffortId, expectedRevision, outcomeEnumId, isUsable: outcomeEnumId === 'MoutNotRepaired' ? isUsable : null, day, meterValue, isLess, note, contentFile})</script></actions><default-response url="../Board" parameter-map="away"/><error-response url="../Board" parameter-map="away"/></transition>
+    <always-actions><set field="away" from="{requestId:null, workEffortId:null}"/></always-actions>
+    <actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairBoard.js').cardOf({requestId, workEffortId})"/>
+        <set field="repair" from="page.repair || null"/>
+    </actions>
+    <widgets>
+        <label type="p" condition="!repair" text="${page.failure}"/>
+        <section name="MoveIt" condition="repair"><widgets>
+            <label type="p" style="text-subtitle1 q-mb-xs m-wrap-anywhere" text="${repair.name}" condition="repair.name"/>
+            <container style="row items-center q-mb-sm"><status-chip text="${page.stateText}" color="${page.stateColor}" style="q-ml-none q-mr-sm"/><label type="span" style="m-wrap-anywhere" text="${page.holderText}" condition="page.holderText"/></container>
+            <label type="p" condition="!page.mayMove" text="There is nothing here that you can do with it now."/>
+            <container style="row q-gutter-sm">
+                <link url="take" text="I'll do it" icon="sym_o_back_hand" link-type="hidden-form" style="m-touch" condition="page.at.take === 'main'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                <link url="take" text="${page.insteadText}" icon="sym_o_back_hand" link-type="hidden-form" style="m-touch" condition="page.at.take === 'more'" confirmation="${page.insteadAsks}" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                <link url="start" text="Start" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.at.start" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                <link url="goOn" text="Go on" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.at.goOn" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
+                <container-dialog id="MoveWaitDialog" button-text="Wait for something" icon="sym_o_hourglass" type="default" button-style="m-touch" title="Wait for something" width="480" condition="page.forms.wait"><section-include name="WaitForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
+                <container-dialog id="MoveFinishDialog" button-text="Done" icon="sym_o_check" type="default" button-style="m-touch" title="How did it go?" width="520" condition="page.at.finish"><section-include name="FinishForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
+                <link url="../RepairDetail/About" text="Open the repair" icon="sym_o_open_in_new" link-type="anchor-button" style="m-touch" parameter-map="page.ids"/>
+            </container>
+        </widgets></section>
+    </widgets>
+</screen>

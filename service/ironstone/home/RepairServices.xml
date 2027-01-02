@@ -246,7 +246,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="pageNoLimit"><description>true: all of them on one page, for a file</description></parameter>
         </in-parameters>
         <out-parameters>
-            <parameter name="repairList" type="List"><description>{requestId, workEffortId (null until somebody takes it), name, state (toDo, working, waiting, done, skipped), urgency (now, soon, later), since, endedAt, holdReasonEnumId,
+            <parameter name="repairList" type="List"><description>{requestId, workEffortId (null until somebody takes it), revision (as a press on it carries it), name, state (toDo, working, waiting, done, skipped), urgency (now, soon, later), since, endedAt, holdReasonEnumId,
                 cancelReasonEnumId, outcomeEnumId, assetId, thingName, facilityId, placeName, assigneeNames, contractorNames, isMine}</description></parameter>
             <parameter name="cutAt" type="Integer"><description>How many of the newest were looked through, where there are more; else empty</description></parameter>
             <parameter name="repairListCount" type="Integer"/><parameter name="repairListPageIndex" type="Integer"/><parameter name="repairListPageSize" type="Integer"/><parameter name="repairListPageMaxIndex" type="Integer"/>

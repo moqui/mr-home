@@ -36,6 +36,8 @@ along with this software (see the LICENSE.md file). If not, see
 
     <subscreens default-item="Find" always-use-full-path="true">
         <subscreens-item name="Find" location="component://mr-home/screen/HomeAndAuto/Repairs/Find.xml" menu-include="false"/>
+        <subscreens-item name="Board" location="component://mr-home/screen/HomeAndAuto/Repairs/Board.xml" menu-include="false"/>
+        <subscreens-item name="RepairMove" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairMove.xml" menu-include="false"/>
         <subscreens-item name="RepairDetail" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairDetail.xml" menu-include="false"/>
         <subscreens-item name="ReportProblem" location="component://mr-home/screen/HomeAndAuto/Repairs/ReportProblem.xml" menu-include="false"/>
         <subscreens-item name="ServiceDone" location="component://mr-home/screen/HomeAndAuto/Repairs/ServiceDone.xml" menu-include="false"/>
