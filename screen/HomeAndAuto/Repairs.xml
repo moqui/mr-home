@@ -23,8 +23,8 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <!-- as somebody types a reading: Y where it is less than the last -->
     <transition name="isLower" method="post" read-only="true">
-        <parameter name="meterValue"/><parameter name="last"/>
-        <actions><script>ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').isLower({meterValue, last}))</script></actions>
+        <parameter name="meterValue"/><parameter name="last"/><parameter name="meterTypeId"/>
+        <actions><script>ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').isLower({meterValue, last, meterTypeId}))</script></actions>
         <default-response type="none"/>
     </transition>
     <!-- v: the photo, which is asked for with the repair that it is of -->

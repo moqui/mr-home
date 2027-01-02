@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A part of Home: the care that is due or soon is, and how to plan the first. Who sees no plans has none of it (CarePages.js atHome). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <widgets>
+        <section name="HomeCare" condition="!homes?.isBare">
+            <actions><set field="careHere" from="ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').atHome()"/></actions>
+            <widgets><section name="HomeCareFound" condition="careHere.isShown"><widgets>
+                <container-box><box-header title="Care that is due"/>
+                    <box-toolbar>
+                        <dynamic-dialog id="HomePlanDialog" button-text="Plan care" icon="sym_o_event_repeat" type="default" button-style="m-touch" title="Plan care" width="560" transition="//HomeAndAuto/Care/CarePlanForm" condition="careHere.mayBegin" parameter-map="{carePlanId:null, assetId:null, facilityId:null}"/>
+                        <link url="../Care/Find" text="All plans" icon="sym_o_event_repeat" link-type="anchor-button" style="m-touch" condition="!careHere.mayBegin"/>
+                    </box-toolbar>
+                    <box-body-nopad>
+                        <label type="p" style="q-pa-md q-mb-none" condition="careHere.failure" text="${careHere.failure}"/>
+                        <label type="p" style="m-muted q-pa-md q-mb-none" condition="careHere.mayBegin" text="The oil of the car, the filter of the boiler: plan what is to do again, and you are told when it is time."/>
+                        <section name="HomeCareList" condition="careHere.planList?.length"><widgets>
+                            <form-list name="HomePlanList" list="careHere.planList" skip-form="true" paginate="false" extends="component://mr-home/screen/HomeAndAuto/Care/Find.xml#PlanList"/>
+                            <link url="../Care/Find" text="${careHere.moreCount} more" link-type="anchor-button" style="m-touch q-ma-sm" condition="careHere.moreCount" parameter-map="{show:'due'}"/>
+                        </widgets></section>
+                    </box-body-nopad></container-box>
+            </widgets></section></widgets>
+        </section>
+    </widgets>
+</screen>

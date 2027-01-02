@@ -22,8 +22,8 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="saveWarnings" method="post">
-        <parameter name="expectedRevision"/><parameter name="paperDays"/><parameter name="warrantyDays"/>
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').save({expectedRevision, paperDays: paperDays || '', warrantyDays: warrantyDays || ''})</script></actions>
+        <parameter name="expectedRevision"/><parameter name="paperDays"/><parameter name="warrantyDays"/><parameter name="careDays"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/HomeAutoSettings.js').save({expectedRevision, paperDays: paperDays || '', warrantyDays: warrantyDays || '', careDays: careDays ?? ''})</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
     <transition name="saveLook" method="post">
@@ -50,9 +50,10 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="expectedRevision"><default-field><hidden/></default-field></field>
                         <field name="paperDays"><default-field title="Days before a paper of a vehicle ends"><text-line size="6" input-mode="numeric"/></default-field></field>
                         <field name="warrantyDays"><default-field title="Days before a warranty ends"><text-line size="6" input-mode="numeric"/></default-field></field>
+                        <field name="careDays"><default-field title="Days before care is due, 0 for the day itself"><text-line size="6" input-mode="numeric"/></default-field></field>
                         <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
                     </form-single>
-                    <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" text="From then on it is on the start page, and a paper is on Today of who drives the vehicle, or of who may change it."/>
+                    <label type="p" style="text-caption m-muted q-mt-sm q-mb-none" text="From then on it is on the start page, and a paper is on Today of who drives the vehicle, or of who may change it. A care plan can say its own days, and none is told before half of its time is over."/>
                 </box-body></container-box>
             </row-col>
             <row-col md="6">

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A service or a repair that was done counts for a care plan too (plan/design-home-auto.md §8.4): which plan, and what its meter read that day where the plan goes by it. From the page of what was done. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Count it for a plan" default-menu-include="false">
+    <parameter name="workEffortId"/>
+    <transition name="save" method="post">
+        <parameter name="creditPlanId"/><parameter name="creditReading"/><parameter name="creditReason"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').credit({workEffortId, carePlanId:creditPlanId, creditReading, creditReason})</script></actions>
+        <default-response url="//HomeAndAuto/Repairs/RepairDetail/About" parameter-map="{workEffortId:workEffortId, requestId:null}"/>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').creditForm(workEffortId)"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="CreditFields" condition="!form.failure"><widgets>
+            <label type="p" text="The plan is then due next from when this was done."/>
+            <form-single name="CreditPlan" transition="save" map="form.values">
+                <field name="workEffortId"><default-field><hidden/></default-field></field>
+                <field name="creditPlanId"><default-field title="Which plan?" container-style="m-touch"><radio><list-options list="form.options" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="creditReading"><conditional-field condition="form.needsReading" title="What did its meter read that day? (${form.meterText})"><text-line size="12" input-mode="decimal"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="creditReason"><conditional-field condition="form.needsReading" title="If that is less than before, as the meter is new or was set back: why?"><text-line maxlength="255"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="submitButton"><default-field title="Count it" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

@@ -24,4 +24,6 @@ along with this software (see the LICENSE.md file). If not, see
             docTitle="Repairs" docLocation="component://mr-home/docs/screen/home-auto/Repairs.md"/>
     <moqui.screen.ScreenDocument screenLocation="component://mr-home/screen/HomeAndAuto.xml" docIndex="130"
             docTitle="Vehicles" docLocation="component://mr-home/docs/screen/home-auto/Vehicles.md"/>
+    <moqui.screen.ScreenDocument screenLocation="component://mr-home/screen/HomeAndAuto.xml" docIndex="140"
+            docTitle="Care##Home" docLocation="component://mr-home/docs/screen/home-auto/Care.md"/>
 </entity-facade-xml>
