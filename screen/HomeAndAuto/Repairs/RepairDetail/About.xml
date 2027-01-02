@@ -23,6 +23,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <link url="//HomeAndAuto/Places/PlaceDetail/Here" text="${page.about.placeName || page.about.name}" icon="sym_o_door_front" link-type="anchor" style="m-touch" condition="page.about.facilityId &amp;&amp; page.about.opens" parameter-map="{facilityId:page.about.facilityId}"/>
                 <label type="span" text="${page.about.placeName || page.about.name}" condition="page.about.facilityId &amp;&amp; !page.about.opens"/>
             </container></widgets></section>
+            <link url="//HomeAndAuto/Care/CarePlanDetail" text="Care plan: ${page.carePlan?.planName}" icon="sym_o_event_repeat" link-type="anchor" style="m-touch m-wrap-anywhere" condition="page.carePlan" parameter-map="{carePlanId:page.carePlan?.carePlanId}"/>
+            <dynamic-dialog id="CreditPlanDialog" button-text="Count it for a plan" icon="sym_o_event_repeat" type="default" button-style="m-touch" title="Count it for a plan" width="480" transition="//HomeAndAuto/Care/CreditForm" condition="page.mayCredit" parameter-map="{workEffortId:repair.workEffortId}"/>
             <label type="p" style="text-pre-wrap m-wrap-anywhere" text="${repair.details}" condition="repair.details"/>
             <label type="p" style="m-muted" text="${page.reportedText}" condition="page.reportedText"/>
             <section name="RepairPhotos" condition="page.photoList.length"><widgets><container style="row q-gutter-sm">

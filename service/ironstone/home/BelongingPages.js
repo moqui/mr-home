@@ -12,6 +12,7 @@ const meters = () => ec.resource.script("component://mr-mantle/service/mantle/pr
 const BELONGINGS = "mantle.product.BelongingServices."
 const CHORES = "mantle.work.ChoreServices."
 const L = words => ec.l10n.localize(words)
+const care = () => ec.resource.script("component://mr-home/service/ironstone/home/CarePages.js")
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const here = () => ec.context.get("householdPartyId")
 const tell = (words, type = "success") => ec.message.addMessage(words, type)
@@ -224,6 +225,8 @@ function thingOf(assetId) {
         mayAddChore:
             !thing.isGone && seesChores && ec.context.get("experience") !== "guest" && capabilities().includes("CHORE_DO"),
         showsChores: seesChores && chores.length > 0,
+        // of one that is a vehicle the plans are under Service
+        showsCare: care().hasAny({assetId}) || (!thing.isGone && care().mayPlan()),
         // of a vehicle they have a tab always
         hasPapers:
             !thing.isVehicle && lib.find("mantle.product.maintenance.AssetRegistration", {assetId}).useCache(false).count() > 0,
@@ -576,6 +579,11 @@ function leaveForm(assetId) {
             chores
                 .filter(row => !row.mayEdit)
                 .map(row => row.choreName)
+                .join(", ")
+        ),
+        plansText: (names => (names ? says("Its care plans rest while it is gone: ${names}", {names}) : null))(
+            list(care().openOf({assetId, facilityId: null})?.planList)
+                .map(row => row.planName)
                 .join(", ")
         ),
         values: {assetId, expectedRevision: thing.revision, endedDate: today}

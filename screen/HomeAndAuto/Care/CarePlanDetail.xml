@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One care plan (plan/design-home-auto.md §8.5 CarePlanDetail): what is to do and how often, when it is due next, and each time that it was done or skipped. Its rule is one sentence. Where the meter was not read
+    for long it says so, with Add reading, and no date that may be wrong. asOf: what an address read that opens a dialog (CarePages.js asking). -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Care##Home" default-menu-include="false">
+    <parameter name="carePlanId"/><parameter name="asOf"/>
+    <transition name="press" method="post"><parameter name="verb"/><parameter name="expectedRevision"/>
+        <actions><script>if (['take', 'pause', 'resume'].includes(verb)) ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').act(verb, {carePlanId, expectedRevision})</script></actions><default-response url="." parameter-map="{carePlanId:carePlanId}"/><error-response url="." parameter-map="{carePlanId:carePlanId}"/></transition>
+    <transition name="done" method="post"><parameter name="expectedRevision"/><parameter name="operationKey"/><parameter name="readingDay"/><parameter name="partyId"/><parameter name="assetId"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="isNewMeter"/><parameter name="asks"/><parameter name="reason"/><parameter name="isBeforeReset"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').act('done', {carePlanId, expectedRevision, operationKey, readingDay, partyId, assetId, productMeterTypeId, meterValue, isNewMeter, asks, reason, isBeforeReset})</script></actions><default-response url="." parameter-map="{carePlanId:carePlanId}"/><error-response url="." parameter-map="{carePlanId:carePlanId}"/></transition>
+    <transition name="skip" method="post"><parameter name="expectedRevision"/><parameter name="operationKey"/><parameter name="skipReason"/><parameter name="readingDay"/><parameter name="assetId"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="isNewMeter"/><parameter name="asks"/><parameter name="reason"/><parameter name="isBeforeReset"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').act('skip', {carePlanId, expectedRevision, operationKey, skipReason, readingDay, assetId, productMeterTypeId, meterValue, isNewMeter, asks, reason, isBeforeReset})</script></actions><default-response url="." parameter-map="{carePlanId:carePlanId}"/><error-response url="." parameter-map="{carePlanId:carePlanId}"/></transition>
+    <transition name="end" method="post"><parameter name="expectedRevision"/><parameter name="endReason"/>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').act('end', {carePlanId, expectedRevision, endReason})</script></actions><default-response url="." parameter-map="{carePlanId:carePlanId}"/><error-response url="." parameter-map="{carePlanId:carePlanId}"/></transition>
+
+    <actions>
+        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').planOf({carePlanId, asOf, asked:ec.context.get('_openDialog')})"/>
+        <set field="plan" from="page.plan || null"/>
+        <set field="isBrowser" from="sri.getRenderMode() === 'qvt'"/>
+    </actions>
+    <widgets>
+        <section name="NoPlan" condition="!plan"><widgets>
+            <label type="p" text="${page.failure}"/>
+            <link url="../Find" text="All plans" link-type="anchor-button" style="m-touch"/>
+        </widgets></section>
+        <section name="Plan" condition="plan"><widgets>
+            <label type="p" style="text-warning text-weight-medium m-wrap-anywhere" text="${page.turnedText}" condition="page.turnedText"/>
+            <container style="row items-center q-col-gutter-sm q-mb-sm">
+                <container style="col-12 col-sm m-wrap-anywhere">
+                    <label type="h5" text="${plan.name}"/>
+                    <label type="div" text="${page.ruleText}"/>
+                    <container style="row items-center">
+                        <status-chip text="${page.stateText}" color="${page.stateColor}" style="q-ml-none q-mr-sm"/>
+                        <link url="//HomeAndAuto/Repairs/RepairDetail/About" text="${page.workText}" icon="sym_o_build" link-type="anchor" style="m-touch" condition="page.workText" parameter-map="{workEffortId:plan.openWorkEffortId, requestId:null}"/>
+                        <label type="span" style="q-ml-sm m-wrap-anywhere" text="${page.holderText}" condition="page.holderText"/>
+                    </container>
+                </container>
+                <container style="col-12 col-sm-auto row q-gutter-sm">
+                    <dynamic-dialog id="CareReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch ${page.at.reading === 'main' ? 'bg-primary text-white' : ''}" title="What does it read now?" width="420" transition="//HomeAndAuto/Vehicles/ReadingForm" condition="page.at.reading" parameter-map="{assetId:plan.assetId, readingId:null, forPlanId:carePlanId}"/>
+                    <link url="press" text="I'll do it" icon="sym_o_back_hand" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.at.take" parameter-map="{carePlanId:carePlanId, verb:'take', expectedRevision:plan.revision}"/>
+                    <container-dialog id="${page.dialogIds.done}" button-text="Done now" icon="sym_o_check" type="default" button-style="m-touch ${page.at.done === 'main' ? 'bg-primary text-white' : ''}" title="Done: ${plan.name}" width="480" condition="page.doneForm">
+                        <label type="p" style="m-wrap-anywhere" text="${page.doneForm.takenOverText}" condition="page.doneForm.takenOverText"/>
+                        <form-single name="CareDone" transition="done" map="page.doneForm.values">
+                            <field name="carePlanId"><default-field><hidden/></default-field></field>
+                            <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                            <field name="operationKey"><default-field><hidden/></default-field></field>
+                            <field name="assetId"><conditional-field condition="page.doneForm.hasMeter"><hidden/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="productMeterTypeId"><conditional-field condition="page.doneForm.hasMeter"><hidden/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="lastReading"><conditional-field condition="page.doneForm.hasMeter" title=""><label type="div" text="${page.doneForm.lastText}"/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="meterValue"><conditional-field condition="page.doneForm.hasMeter" title="${page.doneForm.meterTitle}"><text-line size="12" input-mode="decimal"/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="isNewMeter"><conditional-field condition="page.doneForm.hasMeter" title="The meter"><drop-down><list-options list="page.doneForm.newOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                            <!-- what the server asks beside this number on this day, as in ReadingForm.xml -->
+                            <field name="asks"><conditional-field condition="!page.doneForm.hasMeter || !isBrowser"><ignored/></conditional-field><default-field title="" container-style="hidden"><text-line default-transition="//HomeAndAuto/Vehicles/asks" parameter-map="{assetId:page.doneForm.values.assetId, productMeterTypeId:page.doneForm.values.productMeterTypeId, readingId:null}"><depends-on field="meterValue"/><depends-on field="readingDay"/><depends-on field="isNewMeter"/></text-line></default-field></field>
+                            <field name="reason"><conditional-field condition="!page.doneForm.hasMeter"><ignored/></conditional-field><conditional-field condition="!isBrowser" title="If it does not go on from what it read before: why?"><text-line maxlength="255"/></conditional-field><default-field title="Why does it not go on from what it read before?"><text-line maxlength="255"/><visible-when field="asks" value="reason"/></default-field></field>
+                            <field name="isBeforeReset"><conditional-field condition="!page.doneForm.hasMeter"><ignored/></conditional-field><conditional-field condition="!isBrowser" title="On a day when it was new or was set back: it read this"><radio><list-options list="page.doneForm.sideOptions" key="${key}" text="${text}"/></radio></conditional-field><default-field title="On that day the meter was new or was set back. It read this" container-style="m-touch"><radio><list-options list="page.doneForm.sideOptions" key="${key}" text="${text}"/></radio><visible-when field="asks" value="isBeforeReset"/></default-field></field>
+                            <field name="readingDay"><default-field title="On which day?"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                            <field name="partyId"><default-field title="Who did it?"><drop-down><list-options list="page.doneForm.peopleOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                            <field name="submitButton"><default-field title="Done" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+                        </form-single>
+                    </container-dialog>
+                    <link url="press" text="Go on with it##Care" icon="sym_o_play_arrow" link-type="hidden-form" btn-type="${page.at.resume === 'main' ? 'primary' : 'default'}" style="m-touch" condition="page.at.resume" parameter-map="{carePlanId:carePlanId, verb:'resume', expectedRevision:plan.revision}"/>
+                    <dynamic-dialog id="ChangePlanDialog" button-text="Change##edit" icon="sym_o_edit" type="default" button-style="m-touch" title="${plan.name}" width="560" transition="../CarePlanForm" condition="plan.canChange" parameter-map="{carePlanId:carePlanId, assetId:null, facilityId:null}"/>
+                    <section name="PlanMore" condition="page.hasMore"><widgets><container><button-menu text="More" icon="more_horiz" btn-type="default" style="m-touch">
+                        <container-dialog id="${page.dialogIds.skip}" button-text="Skip this time" icon="sym_o_skip_next" type="default" button-style="m-touch" title="Skip this time: ${plan.name}" width="480" condition="page.skipForm">
+                            <label type="p" text="It is not done this time, and is counted anew for the next."/>
+                            <form-single name="CareSkip" transition="skip" map="page.skipForm.values">
+                                <field name="carePlanId"><default-field><hidden/></default-field></field>
+                                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                                <field name="operationKey"><default-field><hidden/></default-field></field>
+                                <field name="readingDay"><default-field><hidden/></default-field></field>
+                                <field name="skipReason"><default-field title="Why?" required="true"><text-line maxlength="250"/></default-field></field>
+                            <field name="assetId"><conditional-field condition="page.skipForm.hasMeter"><hidden/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="productMeterTypeId"><conditional-field condition="page.skipForm.hasMeter"><hidden/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="lastReading"><conditional-field condition="page.skipForm.hasMeter" title=""><label type="div" text="${page.skipForm.lastText}"/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="meterValue"><conditional-field condition="page.skipForm.hasMeter" title="${page.skipForm.meterTitle}"><text-line size="12" input-mode="decimal"/></conditional-field><default-field><ignored/></default-field></field>
+                            <field name="isNewMeter"><conditional-field condition="page.skipForm.hasMeter" title="The meter"><drop-down><list-options list="page.skipForm.newOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                            <!-- what the server asks beside this number on this day, as in ReadingForm.xml -->
+                            <field name="asks"><conditional-field condition="!page.skipForm.hasMeter || !isBrowser"><ignored/></conditional-field><default-field title="" container-style="hidden"><text-line default-transition="//HomeAndAuto/Vehicles/asks" parameter-map="{assetId:page.skipForm.values.assetId, productMeterTypeId:page.skipForm.values.productMeterTypeId, readingId:null}"><depends-on field="meterValue"/><depends-on field="readingDay"/><depends-on field="isNewMeter"/></text-line></default-field></field>
+                            <field name="reason"><conditional-field condition="!page.skipForm.hasMeter"><ignored/></conditional-field><conditional-field condition="!isBrowser" title="If it does not go on from what it read before: why?"><text-line maxlength="255"/></conditional-field><default-field title="Why does it not go on from what it read before?"><text-line maxlength="255"/><visible-when field="asks" value="reason"/></default-field></field>
+                            <field name="isBeforeReset"><conditional-field condition="!page.skipForm.hasMeter"><ignored/></conditional-field><conditional-field condition="!isBrowser" title="On a day when it was new or was set back: it read this"><radio><list-options list="page.skipForm.sideOptions" key="${key}" text="${text}"/></radio></conditional-field><default-field title="On that day the meter was new or was set back. It read this" container-style="m-touch"><radio><list-options list="page.skipForm.sideOptions" key="${key}" text="${text}"/></radio><visible-when field="asks" value="isBeforeReset"/></default-field></field>
+                                <field name="submitButton"><default-field title="Skip this time" container-style="m-touch"><submit/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                        <link url="press" text="Pause##Care" icon="sym_o_pause" link-type="hidden-form" style="m-touch" condition="plan.canPause" confirmation="Pause this plan? Nothing of it is due until you go on with it. What somebody has to do stays with them." parameter-map="{carePlanId:carePlanId, verb:'pause', expectedRevision:plan.revision}"/>
+                        <container-dialog id="EndPlanDialog" button-text="End this plan" icon="sym_o_block" type="default" button-style="m-touch" title="End: ${plan.name}" width="480" condition="plan.canEnd">
+                            <label type="p" text="It is not due again. What was done stays in the history, and what somebody has to do stays with them."/>
+                            <form-single name="EndPlan" transition="end" map="{carePlanId:carePlanId, expectedRevision:plan.revision}">
+                                <field name="carePlanId"><default-field><hidden/></default-field></field>
+                                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                                <field name="endReason"><default-field title="Why? You can leave it empty"><text-line maxlength="250"/></default-field></field>
+                                <field name="submitButton"><default-field title="End this plan" container-style="m-touch"><submit/></default-field></field>
+                            </form-single>
+                        </container-dialog>
+                    </button-menu></container></widgets></section>
+                </container>
+            </container>
+            <container style="q-mb-md m-wrap-anywhere">
+                <label type="span" style="m-muted" text="For##Care"/> <link url="//HomeAndAuto/Belongings/BelongingDetail/About" text="${page.about.name}" link-type="anchor" style="m-touch" condition="page.about.assetId &amp;&amp; page.about.opens" parameter-map="{assetId:page.about.assetId}"/>
+                <link url="//HomeAndAuto/Places/PlaceDetail/Here" text="${page.about.name}" link-type="anchor" style="m-touch" condition="page.about.facilityId &amp;&amp; page.about.opens" parameter-map="{facilityId:page.about.facilityId}"/>
+                <label type="span" text="${page.about.name}" condition="!page.about.opens"/>
+            </container>
+            <section-iterate name="PlanLines" list="page.lines" entry="line"><widgets><container style="row q-col-gutter-sm q-mb-xs">
+                <container style="col-5 col-sm-3"><label type="span" style="m-muted" text="${line.nameText}"/></container><container style="col-7 col-sm-9 m-wrap-anywhere"><label type="span" text="${line.valueText}"/></container>
+            </container></widgets></section-iterate>
+            <label type="p" style="q-mt-sm" condition="page.endReason" text="It ended: ${page.endReason}"/>
+            <section name="PlanInstructions" condition="plan.instructions"><widgets>
+                <label type="h6" style="q-mt-md q-mb-sm" text="How it is done"/>
+                <label type="p" style="text-pre-wrap m-wrap-anywhere" text="${plan.instructions}"/>
+            </widgets></section>
+            <label type="h6" style="q-mt-md q-mb-sm" text="What was done"/>
+            <label type="p" style="m-muted" condition="!page.timeList.length" text="It was not done yet since the plan is there."/>
+            <section name="PlanTimes" condition="page.timeList.length"><widgets>
+                <form-list name="CareTimes" list="page.timeList" skip-form="true" paginate="false">
+                    <field name="dayText"><conditional-field condition="workEffortId" title="Day"><link url="//HomeAndAuto/Repairs/RepairDetail/About" text="${dayText}" link-type="anchor" style="m-touch" parameter-map="{workEffortId:workEffortId, requestId:null}"/></conditional-field><default-field title="Day"><display/></default-field></field>
+                    <field name="kindText"><default-field title="State"><display/></default-field></field>
+                    <field name="readingText"><default-field title="Reading"><display/></default-field></field>
+                    <field name="whoText"><default-field title="Who"><display style="m-wrap-anywhere"/></default-field></field>
+                    <field name="reasonText"><default-field title="Why##Care"><display style="m-wrap-anywhere"/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="dayText"/><field-ref name="kindText"/><field-ref name="whoText"/></column><column><field-ref name="readingText"/><field-ref name="reasonText"/></column></columns>
+                </form-list>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

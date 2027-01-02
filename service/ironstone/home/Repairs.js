@@ -21,6 +21,7 @@ const numbers = ec.resource.script("component://mr-home/service/ironstone/home/T
 const {L, refuse} = belongings
 const {ASSET, FACILITY, PARTY, WORK, ASSIGNEE, CONTRACTOR, URGENCY, touch} = repairs
 const MAINTENANCE = "mantle.work.MaintenanceServices."
+const CARE = "mantle.work.CarePlanServices."
 const METER = "mantle.product.maintenance.AssetMeter"
 const OUTCOMES = ["MoutRepaired", "MoutNotRepaired", "MoutNoFault"]
 const HOLDS = ["MhrParts", "MhrVendor", "MhrAccess", "MhrOther"]
@@ -251,6 +252,17 @@ function take(p) {
         if (lost.length) tellHolders("passedOn", workEffortId, lost, here, [partyId])
         return gone
     })
+}
+// take#Care: what a care plan makes due and has no work yet, as its job makes it: made, and theirs, in one press; where the job was faster, its work, which nobody has. A plan that is another by now answers how
+// it is
+function takeCare(p) {
+    const organizationPartyId = repairs.hold(p.organizationPartyId)
+    const {maintenanceScheduleId, expectedRevision} = p
+    const made = run(CARE + "make#CareWork", {organizationPartyId, maintenanceScheduleId, expectedRevision})
+    const {workEffortId, isChanged, mayAgain, message} = made
+    if (isChanged === false && !workEffortId) return {isChanged, mayAgain, message}
+    const revision = repairs.revisionOf(repairs.read({workEffortId}, organizationPartyId))
+    return take({organizationPartyId, workEffortId, expectedRevision: revision, who: "me"})
 }
 // A contact comes for it. Who of the household has it keeps it, to look after that, and another contact does not come any more
 function callContact({here, ...repair}, p, day) {
@@ -545,7 +557,7 @@ function notLongBefore(day, request, here) {
 }
 // Start, where it was not, the reading and the end. isUsable: of a thing, whether it works; where it is not said, what was not fixed does not
 // after: the moment that it comes after, where both are on one day
-function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, isLess, after}, here) {
+function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, isLess, after, productMeterTypeId}, here) {
     const work = one(WORK, {workEffortId})
     const order = one(repairs.ORDER, {workEffortId})
     const zone = zones.organizationZone(here)
@@ -558,7 +570,10 @@ function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, isLes
     }
     const works = text(isUsable) ? yes(isUsable) : outcomeEnumId !== "MoutNotRepaired"
     const reading = text(meterValue) ? (numbers.plain(meterValue) ?? text(meterValue)) : null
-    if (reading != null) readMeter(order, workEffortId, reading, at, yes(isLess), here)
+    if (reading != null) {
+        const said = {meterValue: reading, typeId: text(productMeterTypeId), isLess: yes(isLess)}
+        readMeter(order, workEffortId, said, at, here)
+    }
     step(workEffortId, "complete", {
         outcomeEnumId,
         actualCompletionDate: at,
@@ -566,23 +581,32 @@ function complete(workEffortId, {outcomeEnumId, isUsable, day, meterValue, isLes
     })
 }
 // The meter of a thing with its last reading, or null where it has none: that which the thing says it has, whether it was read yet or not, else by the
-// last reading there is
-function meterOf(assetId) {
+// last reading there is. order: work on it, which may be of a care plan that goes by another meter than the first; isNeeded then, as the next time is counted from it
+function meterOf(assetId, order = null) {
     if (!assetId) return null
-    const [own] = ownMeters(assetId)
-    if (own) return {...own, meterValue: null, ...meters().lastOf(assetId, own)?.getMap()}
+    const needed = plans().readingNeeded(order)
+    const own = needed || ownMeters(assetId)[0]
+    if (own) return {...own, isNeeded: !!needed, meterValue: null, ...meters().lastOf(assetId, own)?.getMap()}
     return Array.from(rowsOf(METER, {assetId}).orderBy("-readingDate,-assetMeterId").limit(1).useCache(false).list())[0] || null
 }
 const meters = () => ec.resource.script("component://mr-mantle/service/mantle/product/BelongingMeters.js")
+const plans = () => ec.resource.script("component://mr-mantle/service/mantle/work/MaintenancePlans.js")
+// Each meter of a thing that has several, with its last reading, for a form that asks which one was read; none of a thing with one
+function metersOf(assetId) {
+    const own = assetId ? ownMeters(assetId) : []
+    return own.length > 1 ? own.map(meter => ({...meter, meterValue: meters().lastOf(assetId, meter)?.meterValue ?? null})) : []
+}
 const ownMeters = assetId =>
     meters()
         .metersOfThing(one(ASSET, {assetId}))
         .filter(meter => !meter.productMeterId)
 const LESS = "That is less than the last reading, ${value}. If it is right, tick that below it"
 const SET_BACK = "The meter is new or was set back"
-// One that is less than the last is asked about first: it is a slip, or the meter is new or was set back, which isLess says
-function readMeter({assetId}, workEffortId, meterValue, readingDate, isLess, here) {
-    const [own] = ownMeters(assetId)
+// One that is less than the last is asked about first: it is a slip, or the meter is new or was set back, which isLess says. It is of the meter that the plan of the work goes by, of that which the
+// person chose (typeId), or of the first
+function readMeter(order, workEffortId, {meterValue, typeId, isLess}, readingDate, here) {
+    const {assetId} = order
+    const own = plans().readingNeeded(order) || ownMeters(assetId).find(row => !typeId || row.productMeterTypeId === typeId)
     if (own) {
         const [value, day] = [meters().readingValue(meterValue), zones.dayIn(readingDate, zones.organizationZone(here))]
         const ifLower = isLess ? SET_BACK : null
@@ -659,6 +683,9 @@ function serviceDone(p) {
     })
     addFile({workEffortId}, p.contentFile, false)
     if (text(p.note)) say({workEffortId}, [text(p.note)])
+    // what it read was written with it, and a plan that goes by another meter than that asks for its own
+    const maintenanceScheduleId = textOrNull(p.maintenanceScheduleId)
+    if (maintenanceScheduleId) run(CARE + "credit#CarePlan", {organizationPartyId: here, maintenanceScheduleId, workEffortId})
     return answer(read())
 }
 const maySay = rights => rights.view && rights.execute && (rights.supervise || rights.plan)
@@ -723,7 +750,7 @@ function find(p) {
 }
 
 ;({
-    ...{find, search, findUnassigned, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone},
+    ...{find, search, findUnassigned, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone, takeCare},
     ...{
         may,
         turned,
@@ -736,7 +763,8 @@ function find(p) {
         visitRevisionOf,
         whenOf,
         calendarOf,
-        meterOf
+        meterOf,
+        metersOf
     },
     ...{HOLDS, REJECTS, CANCELS, PICTURES, extensionOf, ASSET}
 })

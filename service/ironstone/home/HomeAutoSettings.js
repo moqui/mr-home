@@ -1,5 +1,6 @@
 // What a household sets for its Home & Auto (plan/design-home-auto.md §9; HomeAutoServices.xml get#Settings, store#Settings): how what a vehicle uses is written, how long before its
-// last day a paper or a warranty is told, and who looks at a chore where nobody else is chosen. MAINTENANCE_SETTINGS_EDIT changes it there. What is set is no secret to who sees what it
+// last day a paper or a warranty is told and how long before its day care is, and who looks at a chore where nobody else is chosen. The days before care are Mantle's own (MaintenancePolicy pmLeadDays), as its
+// job goes by them. MAINTENANCE_SETTINGS_EDIT changes it there. What is set is no secret to who sees what it
 // is about, so of() asks no right and is for the scripts of the pages alone. CC0 plus patent grant.
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const {text, textOrNull} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
@@ -12,8 +13,11 @@ const EDIT = "MAINTENANCE_SETTINGS_EDIT"
 const [PER_FUEL, PER_DISTANCE] = ["HeuPerFuel", "HeuPerDistance"]
 // of a household that set nothing
 const DAYS = {paperDays: 30, warrantyDays: 60}
-// as many as Mantle's find#AssetPapers looks ahead
+// as many as Mantle's find#AssetPapers looks ahead, and as its policy takes
 const MOST_DAYS = 400
+const MOST_CARE_DAYS = 365
+const MAINTENANCE = "mantle.work.MaintenanceSettingsServices."
+const policies = () => ec.resource.script("component://mr-mantle/service/mantle/work/MaintenanceWork.js")
 
 const rowOf = here => (here ? lib.one(SETTINGS, {organizationPartyId: here}) : null)
 // Who may be named to look at a chore of the household, by their ids
@@ -29,7 +33,20 @@ function lookerOf(here, partyIds) {
     const partyId = rowOf(here)?.lookPartyId
     return partyId && Array.from(partyIds).includes(partyId) ? partyId : null
 }
-const revisionOf = row => (row ? belongings.revisionOf(row) : "0")
+// How many days before its day care is told where its plan does not say it; none is the day itself
+const careDaysOf = here => Number(policies().policyOf(here).pmLeadDays ?? 0)
+// Mantle keeps another row of its policy for each time that it was changed
+const policyIdOf = here =>
+    Array.from(
+        lib
+            .find("mantle.work.maintenance.MaintenancePolicy", {organizationPartyId: here})
+            .conditionDate("fromDate", "thruDate", ec.user.nowTimestamp)
+            .orderBy("-fromDate")
+            .useCache(false)
+            .limit(1)
+            .list()
+    )[0]?.maintenancePolicyId || ""
+const revisionOf = (row, here) => [row ? belongings.revisionOf(row) : "0", policyIdOf(here)].join("/")
 // get#Settings: what is set, as the form has it
 function read(p) {
     const here = belongings.home(p.organizationPartyId, [EDIT])
@@ -42,7 +59,8 @@ function read(p) {
             ...Object.fromEntries(Object.keys(DAYS).map(name => [name, Number(row?.[name] ?? DAYS[name])])),
             // one who may look no more counts as nobody
             lookPartyId: lookerOf(here, may),
-            revision: revisionOf(row)
+            careDays: careDaysOf(here),
+            revision: revisionOf(row, here)
         },
         byUnits: meters().unitSystemOf(here) === "HusUsCustomary" ? PER_FUEL : PER_DISTANCE,
         lookList: may.map(partyId => ({partyId, name: names[partyId]})).sort((a, b) => a.name.localeCompare(b.name))
@@ -55,8 +73,9 @@ const FIELDS = {
             ? enumId
             : refuse("CHOICE_UNAVAILABLE", "Choose one of those offered")
     },
-    paperDays: daysOf,
-    warrantyDays: daysOf,
+    paperDays: value => daysOf(value, 1, MOST_DAYS),
+    warrantyDays: value => daysOf(value, 1, MOST_DAYS),
+    careDays: value => daysOf(value, 0, MOST_CARE_DAYS),
     lookPartyId(value, here) {
         const partyId = textOrNull(value)
         return !partyId || lookers(here).includes(partyId)
@@ -64,12 +83,16 @@ const FIELDS = {
             : refuse("PARTY_UNAVAILABLE", "Choose somebody who may look at the chores here")
     }
 }
-function daysOf(value) {
+function daysOf(value, least, most) {
     const days = text(value)
     if (!days) return null
     const count = Number(days)
-    if (!Number.isInteger(count) || count < 1 || count > MOST_DAYS)
-        refuse("VALUE_INVALID", "Give the days as a whole number from 1 to ${most}", {most: MOST_DAYS})
+    if (!Number.isInteger(count) || count < least || count > most)
+        refuse(
+            "VALUE_INVALID",
+            least ? "Give the days as a whole number from 1 to ${most}" : "Give the days as a whole number from 0 to ${most}",
+            {most}
+        )
     return count
 }
 // store#Settings: what is given is changed, and the rest stays. An empty one is as if nobody had set it
@@ -85,14 +108,30 @@ function store(p) {
             .filter(([name]) => lib.given(p, name))
             .map(([name, valueOf]) => [name, valueOf(p[name], here)])
     )
+    const {careDays, ...own} = fields
     const row = rowOf(here)
-    const isSame = Object.entries(fields).every(([name, value]) => String(row?.[name] ?? "") === String(value ?? ""))
+    const isSameCare = !Object.hasOwn(fields, "careDays") || (careDays ?? 0) === careDaysOf(here)
+    const isSameRow = Object.entries(own).every(([name, value]) => String(row?.[name] ?? "") === String(value ?? ""))
     // the same sent twice changes nothing
-    if (!isSame) {
-        lib.requireRevision("Somebody has changed this since you read it. Open it again", p.expectedRevision, revisionOf(row))
-        lib.uncheckedCall((row ? "update#" : "create#") + SETTINGS, {organizationPartyId: here, ...fields})
-    }
-    return {revision: revisionOf(rowOf(here)), isChanged: !isSame}
+    if (!isSameRow || !isSameCare)
+        lib.requireRevision(
+            "Somebody has changed this since you read it. Open it again",
+            p.expectedRevision,
+            revisionOf(row, here)
+        )
+    if (!isSameRow) lib.uncheckedCall((row ? "update#" : "create#") + SETTINGS, {organizationPartyId: here, ...own})
+    if (!isSameCare) storeCareDays(here, careDays)
+    return {revision: revisionOf(rowOf(here), here), isChanged: !isSameRow || !isSameCare}
+}
+// By Mantle's own service, which keeps what was so before; the household is held, so that what is read here is what it is set from
+function storeCareDays(organizationPartyId, pmLeadDays) {
+    const {policy} = lib.call(MAINTENANCE + "get#MaintenancePolicy", {organizationPartyId})
+    const {maintenancePolicyId, expectedRevision, scheduleRevision} = policy
+    lib.call(MAINTENANCE + "store#MaintenancePolicy", {
+        ...{organizationPartyId, maintenancePolicyId, expectedRevision, scheduleRevision, pmLeadDays},
+        comments: L("Settings of Home & Auto")
+    })
+    if (ec.message.hasError()) throw new Error(ec.message.getErrorsString().trim())
 }
 
 // ===== the page =====
@@ -131,7 +170,7 @@ function save(sent) {
     const fields = Object.fromEntries(
         Object.entries(sent)
             .filter(([, value]) => value !== undefined)
-            .map(([name, value]) => [name, name in DAYS ? typed(value) : text(value)])
+            .map(([name, value]) => [name, name in DAYS || name === "careDays" ? typed(value) : text(value)])
     )
     if (ec.message.hasError()) return
     ec.service
@@ -142,4 +181,4 @@ function save(sent) {
     if (!ec.message.hasError()) ec.message.addMessage(L("Saved"), "success")
 }
 
-;({of, lookerOf, read, store, form, save})
+;({of, lookerOf, careDaysOf, read, store, form, save})

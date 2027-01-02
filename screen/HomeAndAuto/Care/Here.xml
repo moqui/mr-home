@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- CarePlansHere: the plans of a thing or a place, a part of its page by section-include. In the context: careTarget, {assetId, facilityId} with null for the other, and isInUse. Who may see no plan has none of it. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-include="false">
+    <widgets>
+        <section name="CarePlansHere" condition="careTarget">
+            <actions><set field="care" from="ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').openOf(careTarget)"/></actions>
+            <widgets><section name="CarePlansShown" condition="care"><widgets>
+                <container style="row items-center q-gutter-sm q-mb-sm">
+                    <label type="h6" style="q-my-none" text="Planned care"/>
+                    <dynamic-dialog id="PlanHereDialog" button-text="Plan care" icon="sym_o_event_repeat" type="default" button-style="m-touch" title="Plan care" width="560" transition="//HomeAndAuto/Care/CarePlanForm" condition="isInUse &amp;&amp; care.mayPlan" parameter-map="{...careTarget, carePlanId:null}"/>
+                </container>
+                <label type="p" condition="care.failure" text="${care.failure}"/>
+                <label type="p" style="m-muted" condition="!care.failure &amp;&amp; !care.planList.length" text="No care is planned here."/>
+                <section name="CarePlansListed" condition="care.planList.length"><widgets>
+                    <form-list name="CareHereList" list="care.planList" skip-form="true" paginate="false" extends="component://mr-home/screen/HomeAndAuto/Care/Find.xml#PlanList"/>
+                    <link url="//HomeAndAuto/Care/Find" text="${care.moreCount} more" link-type="anchor-button" style="m-touch" condition="care.moreCount" parameter-map="careTarget"/>
+                </widgets></section>
+            </widgets></section></widgets>
+        </section>
+    </widgets>
+</screen>
