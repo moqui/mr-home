@@ -328,7 +328,13 @@ feature("a link to a place, a thing or a box opens its page in the household it 
                 ])
             ),
             stock: opened("BOB", [[ASSET, id("FLOUR")]])[0],
-            notices: [JSON.stringify(notice(ASSET, at.clock)), JSON.stringify(notice(ASSET, id("PRESS")))]
+            notices: [
+                [ASSET, at.clock],
+                [ASSET, id("PRESS")],
+                // care and papers of a business, which no household has
+                ["mantle.work.maintenance.MaintenanceSchedule", id("PLAN")],
+                ["mantle.product.maintenance.AssetRegistration", id("PRESS") + "|01"]
+            ].map(record => JSON.stringify(notice(...record)))
         }
     },
     then({sam, others, theirs, business, stock, notices}) {
@@ -343,7 +349,7 @@ feature("a link to a place, a thing or a box opens its page in the household it 
         stock == "none"
         business.every(url => url === "none") == true
         notices[0].includes("openRecord") == true
-        notices[1].includes("openRecord") == false
+        notices.slice(1).some(links => links.includes("openRecord")) == false
     }
 })
 

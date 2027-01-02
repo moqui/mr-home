@@ -87,7 +87,8 @@ feature("each has what the pages show them: a child what they were given and the
     },
     then({papers, pages, phones, smiths, others}) {
         pages[0] ==
-            "Door of the oven | Glass | Insurance of Red <i>car</i> ends | Lamp | Oil | Permit of Red <i>car</i> ends | Service"
+            "Door of the oven | Glass | Insurance of Red <i>car</i> ends | Lamp | " +
+                "Oil · Red <i>car</i> | Permit of Red <i>car</i> ends | Service · Red <i>car</i>"
         pages[1] == pages[0]
         pages[2] == papers
         phones == [pages[0], papers]
@@ -120,7 +121,13 @@ feature("an event is a whole day with a name alone, and leads to the repair or t
         said.includes("POLICY-77") == false
         said.includes("neighbor") == false
         urls.Door == `/qapps/HomeAndAuto/Repairs/RepairDetail?householdPartyId=${id("JONES")}&workEffortId=${at.door}`
-        urls.Insurance == `/qapps/HomeAndAuto/Vehicles/VehicleDetail?householdPartyId=${id("JONES")}&assetId=${at.car}`
+        urls.Insurance ==
+            `/qapps/HomeAndAuto/Vehicles/VehicleDetail/Papers?householdPartyId=${id("JONES")}&assetId=${at.car}&paperId=${at.insurance}`
+        // the page of a care plan, where this server has one
+        urls.Service ==
+            (rows("moqui.maps.MapRoute", {routeKey: "page.carePlan"}).length
+                ? `/qapps/HomeAndAuto/Care/CarePlanDetail?householdPartyId=${id("JONES")}&carePlanId=${at.service}`
+                : null)
     }
 })
 
@@ -135,11 +142,11 @@ feature(
             // the day that the meter may reach 10,000 is another now
             reading(1510, 0)
             const quiet = phone("BOB")
-            const before = found("BOB", "Service")
+            const before = found("BOB", "Service · Red <i>car</i>")
             system(() =>
                 ec.resource.script("component://mr-mantle/service/mantle/work/MaintenancePlans.js").execute("runJob", {})
             )
-            const oil = found("BOB", "Oil")
+            const oil = found("BOB", "Oil · Red <i>car</i>")
             return {
                 same: [later, quiet].map(each => tags(each) === tags(first)),
                 before: before.uid,
@@ -215,8 +222,8 @@ feature(
             return {all, noThings, given, guest, error, left: onPhone("CAROL")}
         },
         then({all, noThings, given, guest, error, left}) {
-            all == "Glass | Inspection of Red <i>car</i> ends | Service"
-            noThings == "Glass | Service"
+            all == "Glass | Inspection of Red <i>car</i> ends | Service · Red <i>car</i>"
+            noThings == "Glass | Service · Red <i>car</i>"
             given == "Glass"
             guest == ["off", ""]
             error == undefined
