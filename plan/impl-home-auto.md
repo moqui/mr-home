@@ -106,7 +106,7 @@ With AP22 the slices A to E of §14 are complete: what the design calls the firs
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| AP23 | `HA-EITHER` in `WORK/MaintenancePlans.js` (§8.4), with a meter that has no catalog product, by AP21 | |
+| AP23 | `HA-EITHER` in `WORK/MaintenancePlans.js` (§8.4), with a meter that has no catalog product, by AP21 |built, reviewed twice: `WORK/CareRule.js` (the rule on plain values), `CarePlans.js` and `CarePlanServices.xml` (`find#CarePlans`, `find#CareDates`, `find#CarePlansToCredit`, `count#CareDue`, `store#`, `pause#`, `resume#`, `skip#`, `complete#`, `credit#`, `end#CarePlan`), the trigger `MstEither`, for households alone. Business plans answer as before, compared line by line. For AP24: a plan by a meter is done with a reading of that very meter (`READING_REQUIRED`), while `Repairs.js` asks for the thing's first one; `find#CarePlansToCredit` is for Service done; `count#CareDue` is the count of Today. The job ships paused. Not in a full run |
 | AP24 | CarePlansFind, CarePlanDetail; Care in the menu; care that is due in Today; the paused job on Home Lab's readiness list; the days before care in Settings. Papers of a vehicle whose driver may not edit it, as a child with a moped: who may renew them is told on Today too, under "Anyone can do these" and not on the badge (the user's, January 2, 2027) | |
 | AP25 | The rest of `HA-VALUE` with InsuranceList as PDF and CSV; `HA-LOAN` with Loans, and things to return in Today | |
 | AP26 | `HA-LABELS` with BelongingLabels; `HA-IMPORT` with BelongingImport | |
@@ -422,6 +422,10 @@ seen in a run. The design is corrected in each.
 | FA89 | Add a paper writes a new one | A link takes the parameters that its target declares from the page's address. From Today's link, which names a paper, the dialog opened as a change of it, and Save wrote over it | Each dialog of a vehicle says each id, null for none. A form says what it was opened for (`formFor`), and one that adds is never a change or a renewal (AP22) |
 | FA90 | A card has the next date | `find#AssetPapers` looked as many days back as ahead, so a paper that ended a year ago stood as the next date and hid the one that comes | It looks back 30 days and no more; a card has what is over beside what comes next (AP22) |
 | FA91 | The household sets the days of warning | The same number said how long a paper that is over is told: with 7 it was gone after a week, with 90 it was told for three months | 30 days after, in Mantle, on Today, the start page and Vehicles (AP22) |
+| FA92 | A plan by date or distance is skipped and counts from its day where that is to come | Skipped as its day came, its reading was still counted from the one that was to come: 28,000 km to the next | Once either has come, both count from then; where neither has, from the plan's own (AP23, design §8.4) |
+| FA93 | A plan tells so many days before | Days that are more than the interval kept it always due, and the job made new work after each Done | Less than half the interval (AP23) |
+| FA94 | Care that its meter made due is due | Its work had the moment of the job as its end, so Today called it late the next day | No day that can be late (AP23) |
+| FA95 | One who takes or ends work at the moment of a change is told | `take#`, `schedule#` and `transition#MaintenanceWorkOrder` held the order alone, and a change of the plan the household | A household's order: the household first, in all three; a business's as before (AP23) |
 
 ## 6. Later
 
