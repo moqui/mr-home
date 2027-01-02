@@ -71,10 +71,13 @@ feature("two lists that each number from 1 are both added, and a row is here alr
         adds("CAROL", at.third.importId, {leaveRows: ["3"]})
         // the same numbers and names, with more said of them
         at.again = looks("BOB", file("ID,Name,Notes", "1,bob SAW,sharp", "2,Bob drill,"))
+        // one number for three rows
+        at.sevens = looks("BOB", file("ID,Name", "7,Aa one", "7,Aa two", "7,Aa two"))
     },
     then() {
-        at.second.rows[2] == "Will be added: Number 1 is already “Bob saw”: Bob saw"
+        at.second.rows[2] == "Will be added: Number 1 is already “Bob saw”"
         at.second.rows[4] == "Will be added"
+        at.second.check.numberText == "These have a number that another thing has already: Carol piano, Carol harp"
         at.second.check.numberOptions.map(row => row.key).join() == "all,2,3"
         counts("Bob saw", "Bob drill", "Carol piano", "Carol flute") == "1,1,1,1"
         countOf("Carol harp") == 0
@@ -82,6 +85,9 @@ feature("two lists that each number from 1 are both added, and a row is here alr
         counts("Carol stool", "Carol mat") == "1,0"
         at.again.rows[2] == "Here already: Bob saw"
         at.again.rows[3] == "Here already: Bob drill"
+        at.sevens.rows[2] == "Will be added"
+        at.sevens.rows[3] == "Will be added: Row 2 has the same number, 7"
+        at.sevens.rows[4] == "Left out: Row 3 has the same number, 7"
         at.again.check.rowList.every(row => row.foundId === named(row.foundName).assetId)
     }
 })
@@ -220,7 +226,19 @@ feature(
     "what was changed since stays when an import is taken back, also where who made it did that, and the page deletes what is kept of it",
     {
         when() {
-            at.back = brings("BOB", file("Name", "Plain thing", "Own change", "Given away", "Changed by Carol"))
+            at.back = brings(
+                "BOB",
+                file(
+                    "Name",
+                    "Plain thing",
+                    "Own change",
+                    "Given away",
+                    "Changed by Carol",
+                    "Own file",
+                    "Own note",
+                    "Note by Carol"
+                )
+            )
             const change = (name, assetName, service, more) => {
                 const {assetId} = named(assetName)
                 const {revision} = store(name, "get#Belonging", {assetId}).belonging
@@ -229,6 +247,20 @@ feature(
             change("BOB", "Own change", "store#Belonging", {comments: "mine"})
             change("CAROL", "Changed by Carol", "store#Belonging", {comments: "hers"})
             change("BOB", "Given away", "retire#Belonging", {endReasonEnumId: "AerGivenAway"})
+            // a file and notes change nothing of the record itself
+            const photoFile = uploadedFile("own.txt", "mine", "text/plain")
+            const files = ec.resource.script("component://mr-mantle/service/mantle/record/RecordContent.js")
+            inAuto("BOB", () => files.create(ASSET, named("Own file").assetId, {contentFile: photoFile}))
+            at.ownNote = named("Own note").assetId
+            at.notes = [
+                ["BOB", at.ownNote],
+                ["CAROL", named("Note by Carol").assetId]
+            ].map(([name, recordId]) =>
+                visit(
+                    name,
+                    go => go.post("HomeAndAuto/Chatter/logNote", {recordEntity: ASSET, recordId, body: "<p>Said</p>"}).error || ""
+                )
+            )
             at.backPage = visit("BOB", go => {
                 go.post(DONE + "/takeBack", {importId: at.back.importId})
                 return go.page(DONE, {importId: at.back.importId})
@@ -240,7 +272,10 @@ feature(
         },
         then() {
             counts("Plain thing", "Own change", "Given away", "Changed by Carol") == "0,1,1,1"
-            words(at.backDone) == "3 things are added. 1 thing was taken back."
+            counts("Own file", "Own note", "Note by Carol") == "1,0,1"
+            at.notes.join() == ","
+            rows("mantle.party.communication.CommunicationEventRecord", {recordId: at.ownNote}).length == 0
+            words(at.backDone) == "5 things are added. 2 things were taken back."
             at.kept == 1
             rows(IMPORT, {importId: at.back.importId}).length == 0
             rows(THING, {importId: at.back.importId}).length == 0
@@ -273,6 +308,22 @@ feature("what is kept of an import is gone after seven days, done or not, and no
             call(SERVICES + "clean#Imports")
         }
         at.young = inAuto("BOB", () => pages.checkForm(at.never.importId)).failure
+        // Tools' export leaves the record out for an administrator who may make no full backup, and has other records; for one who
+        // may, it is that backup
+        const exported = (name, entityNames) =>
+            visit(name, go => go.text("tools/Data/Export/EntityExport", {entityNames, output: "browser", fileType: "XML"}), null)
+        kit.system(() => {
+            const userGroupId = id("TOOLS")
+            kit.person("TOM", true)
+            kit.make("moqui.security.UserGroup", {userGroupId, description: "Tools without the right to a full backup"})
+            kit.make("moqui.security.UserGroupMember", {userGroupId, userId: id("TOM"), fromDate: 0})
+            kit.make("moqui.security.ArtifactAuthz", {
+                ...{artifactAuthzId: userGroupId, userGroupId, artifactGroupId: "TOOLS_APP"},
+                ...{authzTypeEnumId: "AUTHZT_ALWAYS", authzActionEnumId: "AUTHZA_ALL"}
+            })
+        })
+        at.exported = [IMPORT, "mantle.party.HouseholdProfile"].map(entityName => exported("TOM", entityName))
+        at.backup = exported("ADA", IMPORT)
         at.hidden = done("CAROL", at.old.importId).failure
         cleans()
         at.remains = [at.never, at.old].map(({importId}) => rows(IMPORT, {importId}).length)
@@ -281,6 +332,10 @@ feature("what is kept of an import is gone after seven days, done or not, and no
     },
     then() {
         !at.young
+        !at.exported[0].includes("Never added")
+        !at.exported[0].includes(at.never.importId)
+        at.exported[1].includes(id("JONES"))
+        at.backup.includes("Never added")
         at.hidden == "Choose the file first."
         at.remains.join() == "1,0"
         rows(IMPORT, {importId: at.never.importId}).length == 0

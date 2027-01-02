@@ -634,8 +634,9 @@ differ, and neither corrects the other.
 - **Photo first.** AddBelonging asks for a photo; the phone offers its camera (`file` with `accept="image/*"`). A photo
   and a name are enough. The place stays chosen from one item to the next, so a room takes minutes. Everything else can
   wait. A photo that does not arrive or is refused loses neither the thing nor what was typed, and the page says which.
-- **Take back.** Who added a thing can take it back within a day, which deletes it with its photos, while no chore, plan,
-  work or part names it and nobody else has changed it or added a file. After that it is *No longer ours*, which keeps its history.
+- **Take back.** Who added a thing can take it back within a day, which deletes it with its photos and their own
+  notes, while no chore, plan, work, part or tag names it and nobody else has changed it, added a file, written about it or
+  follows it. After that it is *No longer ours*, which keeps its history.
 - **Scan.** A label of the household's opens the thing or box. A shop's barcode is kept with the item (`HA-BELONGING`)
   and finds others of the same kind in this household. No outside product lookup is made (§17).
 - **Boxes.** A box is a `Container` with a number, a name, a photo and a place. "Put in a box" sets `containerId`. A box

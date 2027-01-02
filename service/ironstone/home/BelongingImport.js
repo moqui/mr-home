@@ -395,11 +395,15 @@ function looked({importId, draft}, table) {
         if (found?.kind === "like")
             note("It looks like “${name}”, added from a list on ${day}", {name, day: dayAdded(found.thing)})
         if (found?.kind === "number") note("Number ${number} is already “${name}”", {number: cell("reference"), name})
-        const same = sign.number && numbersSeen.get(sign.number)
-        if (same) {
-            const say = same.name === sign.name ? wrong : note
-            say("Row ${row} has the same number, ${number}", {row: same.rowNumber, number: cell("reference")})
-        } else if (sign.number) numbersSeen.set(sign.number, {rowNumber, name: sign.name})
+        if (sign.number) {
+            // the rows of a number by their names
+            const seen = numbersSeen.get(sign.number) || new Map()
+            const same = seen.get(sign.name)
+            const before = same || seen.values().next().value
+            if (before)
+                (same ? wrong : note)("Row ${row} has the same number, ${number}", {row: before, number: cell("reference")})
+            if (!same) numbersSeen.set(sign.number, seen.set(sign.name, rowNumber))
+        }
         // what it is
         if (!out.name) wrong("It has no name")
         for (const [name, most] of Object.entries(LONGEST)) {
@@ -495,6 +499,11 @@ const ORDER = ["left", "waits", "like", "add", "there"]
 // What becomes of a row whose place or box is not there: left out, until the person says so
 const [LEAVE, MAKE, WITHOUT] = ["leave", "make", "without"]
 const ALL = "all"
+// The thing that a row is, or may be. That of another name with the same number is no such thing, and is named in why
+const hereAs = ({found}) =>
+    found && found.kind !== "number"
+        ? {foundId: found.thing.assetId, foundName: found.thing.assetName}
+        : {foundId: null, foundName: ""}
 // Rows to choose from, as the choices of a drop-down
 const rowOptions = rows => [
     ...(rows.length > 1 ? [{key: ALL, text: L("All of them##Rows")}] : []),
@@ -529,6 +538,7 @@ function checkForm(importId) {
         ...of(state).filter(row => !row.notes.length)
     ])
     const numbered = rowList.filter(row => ["add", "waits"].includes(row.state) && row.found?.kind === "number")
+    const namesOf = rows => rows.map(row => row.name)
     const addCount = countOf("add")
     return {
         countList: [
@@ -569,6 +579,12 @@ function checkForm(importId) {
         placeWays: waysFor("places", mayMakePlaces() && homes.length > 0),
         boxWays: waysFor("boxes", true),
         homeOptions: homes.map(row => ({key: row.facilityId, text: row.placeName})),
+        likeText: of("like").length ? says("These may be here already: ${names}", {names: some(namesOf(of("like")))}) : null,
+        numberText: numbered.length
+            ? says("These have a number that another thing has already: ${names}", {
+                  names: some(namesOf(numbered))
+              })
+            : null,
         likeOptions: rowOptions(of("like")),
         numberOptions: rowOptions(numbered),
         values: {importId: found.importId, newPlaces: LEAVE, newBoxes: LEAVE, newPlacesIn: homes[0]?.facilityId || ""},
@@ -579,8 +595,7 @@ function checkForm(importId) {
             stateText: L(STATES[row.state][0]),
             stateColor: STATES[row.state][1],
             whyText: [...row.problems, ...row.notes].join(". "),
-            foundId: row.found?.thing.assetId || null,
-            foundName: row.found?.thing.assetName || ""
+            ...hereAs(row)
         })),
         moreText:
             ordered.length > SHOWN

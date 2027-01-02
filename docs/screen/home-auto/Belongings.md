@@ -28,7 +28,8 @@ names it. A row with the same name that says something else may be a thing you h
 have the same numbers: where only the number is the same, the row is new, and you can leave it out.
 
 If the connection breaks while things are added, open **Import** again and press **What became of it**. The page says how far it came, and
-**Go on** adds the rest. **Take it back** deletes what the import added, within a day, but not what you or somebody else has changed since.
+**Go on** adds the rest. **Take it back** deletes what the import added, within a day, but not what you or somebody else has changed since,
+nor what somebody else has written a note about.
 Places and boxes that it made stay. The rows that were left out are deleted 7 days after you chose the file, or when you press **Delete this page**.
 
 ### Labels
