@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A care plan, new or changed (plan/design-home-auto.md §8.5 EditCarePlan). What is to be done, of what, and after how long or how much are all it needs; the rest is under More. The next times it shows are Mantle's
+    find#CareDates, asked as the form changes. The pages open it as a dialog, and it is a page of its own in the terminal. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Plan care" default-menu-include="false">
+    <parameter name="carePlanId"/><parameter name="assetId"/><parameter name="facilityId"/>
+    <!-- the next times of the form as it stands, in words -->
+    <transition name="dates" method="post" read-only="true">
+        <parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="meterIntervalQuantity"/><parameter name="productMeterTypeId"/><parameter name="lastDoneDay"/><parameter name="lastDoneReading"/><parameter name="firstDueDay"/><parameter name="firstDueReading"/>
+        <actions><script>ec.web.sendTextResponse(ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').datesText({carePlanId, assetId, facilityId, intervalQuantity, intervalUomId, meterIntervalQuantity, productMeterTypeId, lastDoneDay, lastDoneReading, firstDueDay, firstDueReading}))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- the meters of the thing that is chosen -->
+    <transition name="meters" method="get" read-only="true">
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').meterChoices(assetId).map(row =&gt; ({value:row.key, label:row.text})))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="save" method="post">
+        <parameter name="formFor"/><parameter name="expectedRevision"/><parameter name="operationKey"/><parameter name="planName"/><parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="meterIntervalQuantity"/><parameter name="productMeterTypeId"/>
+        <parameter name="lastDoneDay"/><parameter name="lastDoneReading"/><parameter name="firstDueDay"/><parameter name="firstDueReading"/><parameter name="leadDays"/><parameter name="instructions"/>
+        <actions><set field="savedId" from="ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').save({carePlanId, assetId, facilityId, formFor, expectedRevision, operationKey, planName, intervalQuantity, intervalUomId, meterIntervalQuantity, productMeterTypeId, lastDoneDay, lastDoneReading, firstDueDay, firstDueReading, leadDays, instructions})"/></actions>
+        <default-response url="../CarePlanDetail" parameter-map="{carePlanId:savedId || null, assetId:null, facilityId:null}"/>
+        <error-response url="."/>
+    </transition>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/CarePages.js').formOf({carePlanId, assetId, facilityId})"/></actions>
+    <widgets>
+        <label type="p" condition="form.failure" text="${form.failure}"/>
+        <section name="PlanFields" condition="!form.failure"><widgets>
+            <label type="p" style="text-subtitle1 m-wrap-anywhere" text="${form.aboutText}" condition="form.aboutText"/>
+            <form-single name="EditCarePlan" transition="save" map="form.values" focus-field="planName">
+                <field name="carePlanId"><default-field><hidden/></default-field></field>
+                <field name="formFor"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="operationKey"><default-field><hidden/></default-field></field>
+                <field name="planName"><default-field title="What is to do?" required="true"><text-line maxlength="255"/></default-field></field>
+                <field name="assetId"><conditional-field condition="form.isFixed"><hidden/></conditional-field><default-field title="For which thing?"><drop-down allow-empty="true"><list-options list="form.thingOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'thing', selected:form.values.assetId}"/></drop-down></default-field></field>
+                <field name="facilityId"><conditional-field condition="form.isFixed"><hidden/></conditional-field><default-field title="Or for which place?"><drop-down allow-empty="true"><list-options list="form.placeOptions" key="${key}" text="${text}"/>
+                    <dynamic-options transition="//HomeAndAuto/Belongings/choices" server-search="true" min-length="0" parameter-map="{choice:'place', selected:form.values.facilityId}"/></drop-down></default-field></field>
+                <field name="intervalQuantity"><default-field title="After how long again?"><text-line size="6" input-mode="numeric"/></default-field></field>
+                <field name="intervalUomId"><default-field title="Days, weeks, months or years"><drop-down><list-options list="form.unitOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="meterIntervalQuantity"><conditional-field condition="!form.mayCount"><ignored/></conditional-field><default-field title="Or after how much on its meter?" tooltip="Such as 15,000 kilometers of a car, or 100 hours of an engine. With both it is due by what comes first."><text-line size="10" input-mode="decimal"/></default-field></field>
+                <field name="productMeterTypeId"><conditional-field condition="!form.mayCount"><ignored/></conditional-field><conditional-field condition="form.meterOptions.length &gt; 1" title="Which meter?" container-style="m-touch"><radio><list-options list="form.meterOptions" key="${key}" text="${text}"/></radio></conditional-field>
+                    <conditional-field condition="form.isFixed"><hidden/></conditional-field>
+                    <default-field title="Which meter, if it has several?"><drop-down allow-empty="true"><dynamic-options transition="meters"><depends-on field="assetId"/></dynamic-options></drop-down></default-field></field>
+                <field name="dates"><default-field title="What this does"><display dynamic-transition="dates" also-hidden="false" depends-optional="true" parameter-map="{carePlanId:form.values.carePlanId || null, assetId:form.isFixed ? form.values.assetId || null : null, facilityId:form.isFixed ? form.values.facilityId || null : null}">
+                    <depends-on field="assetId"/><depends-on field="facilityId"/><depends-on field="intervalQuantity"/><depends-on field="intervalUomId"/><depends-on field="meterIntervalQuantity"/><depends-on field="productMeterTypeId"/><depends-on field="lastDoneDay"/><depends-on field="lastDoneReading"/><depends-on field="firstDueDay"/><depends-on field="firstDueReading"/></display></default-field></field>
+                <field name="lastDoneDay"><conditional-field condition="!form.hasStart"><ignored/></conditional-field><default-field title="Last done on"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="lastDoneReading"><conditional-field condition="!form.hasStart || !form.mayCount"><ignored/></conditional-field><default-field title="What did its meter read on that day?"><text-line size="10" input-mode="decimal"/></default-field></field>
+                <field name="firstDueDay"><default-field title="Next due on"><date-time type="date" format="yyyy-MM-dd"/></default-field></field>
+                <field name="firstDueReading"><conditional-field condition="!form.mayCount"><ignored/></conditional-field><default-field title="At which reading is it due next?"><text-line size="10" input-mode="decimal"/></default-field></field>
+                <field name="leadDays"><default-field title="${form.leadText}"><text-line size="6" input-mode="numeric"/></default-field></field>
+                <field name="instructions"><default-field title="How it is done, or what is to buy"><text-area rows="3" autogrow="true" maxlength="4000"/></default-field></field>
+                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit icon="sym_o_check"/></default-field></field>
+                <field-layout>
+                    <field-ref name="planName"/><field-ref name="assetId"/><field-ref name="facilityId"/><field-row><field-ref name="intervalQuantity"/><field-ref name="intervalUomId"/></field-row><field-ref name="meterIntervalQuantity"/><field-ref name="productMeterTypeId"/><field-ref name="lastDoneDay"/><field-ref name="lastDoneReading"/><field-ref name="dates"/>
+                    <field-accordion active="false"><field-group title="More"><field-ref name="firstDueDay"/><field-ref name="firstDueReading"/><field-ref name="leadDays"/><field-ref name="instructions"/></field-group></field-accordion>
+                    <field-ref name="submitButton"/>
+                </field-layout>
+            </form-single>
+        </widgets></section>
+    </widgets>
+</screen>

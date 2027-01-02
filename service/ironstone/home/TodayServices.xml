@@ -119,7 +119,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="clientRef"><description>The page's key of this press, one for each</description></parameter>
             <parameter name="pressKey"><description>In place of it, that of the item as it was drawn: the same press of one drawing is one</description></parameter>
             <parameter name="pressedDate"/>
-            <parameter name="title"><description>As the page shows it, for the answer</description></parameter>
+            <parameter name="title" allow-html="any"><description>As the page shows it, for the answer, which is text: care can be named with the signs of markup</description></parameter>
             <parameter name="undo" type="Boolean" default="false"/>
             <parameter name="expectedRevision"><description>As of define#TodayAct</description></parameter>
             <parameter name="sourceServiceNames" type="List"><description>As get#TodayView's, from the page's shell and never from a

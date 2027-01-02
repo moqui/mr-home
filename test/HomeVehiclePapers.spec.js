@@ -298,7 +298,7 @@ feature(
 )
 
 feature(
-    "the driver is told before a paper ends, and of a vehicle that nobody drives who may change it; what is renewed or ended is told no more, and a child has no Renew",
+    "the driver is told before a paper ends, and of a vehicle that nobody drives who may change it; of a child's each who may change it hears too, for anyone of them; what is renewed or ended is told no more, and a child has no Renew",
     {
         when() {
             paper(at.car, "Car soon", 30)
@@ -326,11 +326,13 @@ feature(
                 first.CAROL,
                 "earlier: Car over of Red car, It ended on",
                 "open: Car soon of Red car",
-                "anyone: Van today of Van, It ends today, Renew"
+                "anyone: Moped today of Moped, It ends today, Renew",
+                "Van today of Van, It ends today, Renew"
             ) ==
-                "earlier: Car over of Red car, It ended on,open: Car soon of Red car,anyone: Van today of Van, It ends today, Renew"
-            !first.CAROL.includes("Car later") && !first.CAROL.includes("Moped") && !first.CAROL.includes("Insurance")
-            first.BOB == "anyone: Van today of Van, It ends today, Renew"
+                "earlier: Car over of Red car, It ended on,open: Car soon of Red car,anyone: Moped today of Moped, It ends today, Renew,Van today of Van, It ends today, Renew"
+            !first.CAROL.includes("Car later") && !first.CAROL.includes("Moped for good") && !first.CAROL.includes("Insurance")
+            has(first.BOB, "earlier", "today:", "open", "anyone: Moped today of Moped", "Van today of Van") ==
+                "anyone: Moped today of Moped,Van today of Van"
             first.SAM == "today: Moped today of Moped, It ends today"
             // the address leads to the paper and opens the dialog that renews it, with what the day had read
             over.url.includes("/HomeAndAuto/Vehicles/VehicleDetail/Papers?") && over.url.includes("paperId=" + wasId)

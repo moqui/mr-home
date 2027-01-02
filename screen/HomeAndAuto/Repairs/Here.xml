@@ -13,11 +13,12 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- The repairs of a thing or a place that are still to do, as a tab of its page (BelongingDetail and PlaceDetail mount it, and the page has the thing or the place): those of a place are of the places in it
-    too. What was done is under History, and Report a problem is a button of the page itself. -->
+    too, with the care plans of the place and what is in it. What was done is under History, and Report a problem is a button of the page itself. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Repairs##Home" default-menu-index="3">
     <actions><if condition="page &amp;&amp; (page.thing || page.place)">
         <set field="target" from="page.thing ? {assetId:page.thing.assetId, facilityId:null} : {assetId:null, facilityId:page.place.facilityId}"/>
+        <set field="careTarget" from="page.place ? target : null"/>
         <set field="isInUse" from="page.thing ? !page.thing.isGone : !page.place.isClosed"/>
         <set field="open" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').openOf(target)"/>
     </if></actions>
@@ -33,5 +34,7 @@ along with this software (see the LICENSE.md file). If not, see
             <form-list name="RepairsHereList" list="open.repairList" skip-form="true" paginate="false" extends="component://mr-home/screen/HomeAndAuto/Repairs/Find.xml#RepairList"/>
             <link url="//HomeAndAuto/Repairs/Find" text="${open.moreCount} more" link-type="anchor-button" style="m-touch" condition="open.moreCount" parameter-map="target"/>
         </widgets></section>
-    </widgets></section></widgets>
+    </widgets></section>
+        <section-include name="CarePlansHere" location="component://mr-home/screen/HomeAndAuto/Care/Here.xml"/>
+    </widgets>
 </screen>

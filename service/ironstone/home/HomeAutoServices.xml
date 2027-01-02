@@ -27,7 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
         <description>What the household set for Home &amp; Auto, for who may change it: MAINTENANCE_SETTINGS_EDIT there. What nobody set is what counts then.</description>
         <in-parameters><parameter name="organizationPartyId"/></in-parameters>
         <out-parameters>
-            <parameter name="settings" type="Map"><description>{energyUseEnumId (none: as the units of the household are), paperDays, warrantyDays, lookPartyId (none: anyone who may), revision}</description></parameter>
+            <parameter name="settings" type="Map"><description>{energyUseEnumId (none: as the units of the household are), paperDays, warrantyDays, careDays, lookPartyId (none: anyone who may), revision}</description></parameter>
             <parameter name="byUnits"><description>The energyUseEnumId that the units of the household say</description></parameter>
             <parameter name="lookList" type="List"><description>Who may be named to look: {partyId, name}</description></parameter>
         </out-parameters>
@@ -41,6 +41,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="energyUseEnumId"><description>HeuPerFuel or HeuPerDistance</description></parameter>
             <parameter name="paperDays"><description>How many days before its last day a paper is told, 1 to 400; 30 where none is set</description></parameter>
             <parameter name="warrantyDays"><description>The same of a warranty; 60 where none is set</description></parameter>
+            <parameter name="careDays"><description>How many days before its day care is told, where its plan does not say it: 0 to 365, 0 where none is set. It is the household's MaintenancePolicy pmLeadDays (store#MaintenancePolicy), by which the
+                job makes the work of a plan, and it is held to less than half of the time between two times of a plan</description></parameter>
             <parameter name="lookPartyId"><description>Who looks at a chore where nobody else is chosen: one who may look at chores there (PARTY_UNAVAILABLE)</description></parameter>
         </in-parameters>
         <out-parameters><parameter name="revision"/><parameter name="isChanged" type="Boolean"/></out-parameters>

@@ -59,7 +59,7 @@ Tick several to move them, put them in a box or set their kind together.
 
 - **About**: where it is, whose, the details and the warranty, and what it is a part of. **View map** shows it where its place is, or at a point
   of its own, such as a boat at the harbor: choose it there. Once it is moved to another place, it is shown where that is.
-- **Chores**: the chores for it, for who uses Chores. **Add a chore for this** makes one.
+- **Care**: the care that is planned for it, and the chores for it, for who uses Chores. **Plan care** and **Add a chore for this** make one.
 - **Files**: its photos, the manual, the receipt.
 - **History**: where it was, what was changed and the chores that were done, by day.
 

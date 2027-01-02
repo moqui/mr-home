@@ -44,6 +44,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" text="It leaves the lists and its box, and keeps its history. You can bring it back."/>
                 <label type="p" condition="leaving.partsText" style="m-wrap-anywhere" text="${leaving.partsText}"/>
                 <label type="p" condition="leaving.repairsText" style="m-wrap-anywhere" text="${leaving.repairsText}"/>
+                <label type="p" condition="leaving.plansText" style="m-wrap-anywhere" text="${leaving.plansText}"/>
                 <label type="p" condition="leaving.stayText" style="m-wrap-anywhere" text="${leaving.stayText}"/>
                 <form-single name="NoLongerOurs" transition="leave" map="leaving.values">
                     <field name="assetId"><default-field><hidden/></default-field></field>

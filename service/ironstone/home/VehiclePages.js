@@ -9,6 +9,7 @@ const {says, call, list, part, ofPage, capabilities, hasApp, todayHere, dayText}
 const {L, lib, numberText, amountText, revisionFor, NEW, CHANGE, idsFor} = words
 const {typed, plain} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
+const care = () => ec.resource.script("component://mr-home/service/ironstone/home/CarePages.js")
 const papers = () => ec.resource.script("component://mr-home/service/ironstone/home/VehiclePapers.js")
 const BELONGINGS = "mantle.product.BelongingServices."
 const ENTRY = "mantle.product.maintenance.AssetEnergyEntry"
@@ -44,13 +45,14 @@ function find({pageIndex}) {
         }))
     }
 }
-// The dates of each, a Map of assetId to {overText, nextText, datesText}: when a paper ends or a chore is due. What comes first is nextText, and what is over already stands beside it
-// (overText, a paper before a chore) and hides it from nobody
+// The dates of each, a Map of assetId to {overText, nextText, datesText}: when a paper ends, or care or a chore is due. What comes first is nextText, and what is over already stands beside it
+// (overText, a paper before care and care before a chore) and hides it from nobody
 function nextDates(today) {
     const dates = papers()
         .ahead()
         .map(row => ({assetId: row.assetId, day: row.thruDay, isOver: row.isOver, words: row.whatText + ": " + row.whenText}))
         .sort((a, b) => a.day.localeCompare(b.day))
+        .concat(care().ahead(today))
         .concat(
             choresDue()
                 .map(({assetId, choreName, next}) => ({
@@ -114,10 +116,15 @@ function nowOf({thing, today}) {
     const {assetId} = thing
     const due = papers()
         .soon({assetId})
-        .map(row => ({...row, kind: "paper", day: row.thruDay, isLate: row.isOver, choreId: null}))
+        .map(row => ({...row, kind: "paper", day: row.thruDay, isLate: row.isOver, choreId: null, carePlanId: null}))
+        .concat(
+            care()
+                .dueOf(assetId, today)
+                .map(row => ({...row, kind: "care", choreId: null, paperId: null, mayRenew: false}))
+        )
         .concat(
             choresDue(assetId).map(row => ({
-                ...{kind: "chore", choreId: row.choreId, whatText: row.choreName, day: row.next.dueDate},
+                ...{kind: "chore", choreId: row.choreId, carePlanId: null, whatText: row.choreName, day: row.next.dueDate},
                 ...{whenText: Chores().dueText(row.next, today), isLate: !!row.next.isLate, paperId: null, mayRenew: false}
             }))
         )
@@ -202,7 +209,8 @@ function readingFields({meterList}, today, was = null) {
     }
 }
 // AddReading, or a reading to be put right (readingId)
-function readingForm({assetId, readingId}) {
+// forPlanId: a care plan that waits for it, by whose meter it is
+function readingForm({assetId, readingId, forPlanId}) {
     const page = things.thingOf(assetId)
     if (!page.mayEdit) return {failure: page.failure || L("You may not change the household's belongings")}
     const {thing, today} = page
@@ -211,6 +219,7 @@ function readingForm({assetId, readingId}) {
     const was = text(readingId) ? readingOf(assetId, readingId) : null
     if (text(readingId) && !was) return {failure: L("That is not available")}
     const fields = readingFields(thing, today, was)
+    const planMeter = text(forPlanId) ? care().meterOfPlan(forPlanId) : null
     return {
         ...fields,
         name: thing.assetName,
@@ -223,7 +232,8 @@ function readingForm({assetId, readingId}) {
         lastText: meters.length > 1 ? null : fields.lastText,
         values: {
             ...fields.values,
-            ...{assetId, productMeterTypeId: was?.productMeterTypeId || meters[0].productMeterTypeId},
+            ...{assetId, productMeterTypeId: was?.productMeterTypeId || planMeter || meters[0].productMeterTypeId},
+            forPlanId: text(forPlanId),
             expectedRevision: was?.revision || ""
         }
     }

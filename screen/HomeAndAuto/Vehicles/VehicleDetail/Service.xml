@@ -12,16 +12,18 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The work on a vehicle: the repairs that are open, as on the page of any thing (Repairs/Here.xml), and what was done about it, the latest first. -->
+<!-- The work on a vehicle: its care plans (Care/Here.xml), the repairs that are open, as on the page of any thing (Repairs/Here.xml), and what was done about it, the latest first. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Service" default-menu-index="2">
     <actions><if condition="page?.isVehicle">
         <set field="target" from="{assetId:assetId, facilityId:null}"/>
+        <set field="careTarget" from="target"/>
         <set field="isInUse" from="!thing.isGone"/>
         <set field="open" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').openOf(target)"/>
         <set field="done" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').doneOf(assetId)"/>
     </if></actions>
     <widgets>
+        <section-include name="CarePlansHere" location="component://mr-home/screen/HomeAndAuto/Care/Here.xml"/>
         <section-include name="RepairsHere" location="component://mr-home/screen/HomeAndAuto/Repairs/Here.xml"/>
         <section name="DoneHere" condition="done?.repairList.length"><widgets>
             <label type="h6" style="q-mt-md q-mb-sm" text="What was done"/>

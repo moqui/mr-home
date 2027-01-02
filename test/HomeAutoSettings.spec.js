@@ -159,22 +159,67 @@ feature("days are a whole number, a choice is one of those offered, and an empty
     }
 })
 
+feature("the days before care are those of Mantle's policy, which keeps the rest of it; a plan that says its own goes by them", {
+    when() {
+        const plan = (name, more) =>
+            store("BOB", "mantle.work.CarePlanServices.store#CarePlan", {
+                ...{name, assetId: at.car, intervalQuantity: 1, intervalUomId: "TF_yr", firstDueDay: day(8), ...more}
+            }).maintenanceScheduleId
+        const ids = [plan("Oil"), plan("Filter", {leadDays: "2"})]
+        const states = () =>
+            ids.map(
+                maintenanceScheduleId =>
+                    store("BOB", "mantle.work.CarePlanServices.get#CarePlan", {maintenanceScheduleId}).plan.state
+            )
+        const policy = () => {
+            const all = rows("mantle.work.maintenance.MaintenancePolicy", {organizationPartyId: id("JONES")})
+            const now = all.filter(each => !each.thruDate)
+            return {count: now.length, days: now[0]?.pmLeadDays, closes: now[0]?.closurePolicyEnumId}
+        }
+        const was = policy()
+        const set = careDays =>
+            visit("BOB", go =>
+                send(go, "saveWarnings", {
+                    ...{expectedRevision: revisionOf(go.page(PAGE)), careDays},
+                    ...{paperDays: "", warrantyDays: "44"}
+                })
+            )
+        const before = states()
+        const wrong = [set("-1"), set("366"), set("x")]
+        const old = visit("BOB", go => revisionOf(go.page(PAGE)))
+        const sent = [set("9"), set("9")]
+        const stale = visit("BOB", go =>
+            send(go, "saveWarnings", {expectedRevision: old, careDays: "3", paperDays: "", warrantyDays: "44"})
+        )
+        return {was, before, wrong, sent, stale, after: states(), now: policy()}
+    },
+    then({was, before, wrong, sent, stale, after, now}) {
+        before == ["later", "later"]
+        wrong.filter(error => !error).length == 0
+        sent == ["", ""]
+        code(stale).length > 0
+        after == ["soon", "later"]
+        now.count == 1
+        String(now.days) == "9"
+        now.closes == was.closes
+    }
+})
+
 feature("who organizes the household sets it and nobody else, in their own household alone", {
     when() {
         const before = JSON.stringify(row())
-        const belongings = ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
-        const newest = home => {
-            const now = row(home ? "SMITH" : "JONES")
-            return now ? belongings.revisionOf(now) : "0"
-        }
-        const tries = (name, home) =>
-            visit(
+        const newest = home =>
+            store(home ? "CAROL" : "BOB", "ironstone.home.HomeAutoServices.get#Settings", {}, home ? "SMITH" : "JONES").settings
+                .revision
+        const tries = (name, home) => {
+            const expectedRevision = newest(home)
+            return visit(
                 name,
                 go => {
                     const page = go.page(PAGE)
                     const values = {
                         // the newest of their household, as somebody who was told it has it
-                        expectedRevision: newest(home),
+                        expectedRevision,
                         energyUseEnumId: "HeuPerDistance",
                         warrantyDays: "9",
                         lookPartyId: ""
@@ -186,6 +231,7 @@ feature("who organizes the household sets it and nobody else, in their own house
                 },
                 home
             )
+        }
         const said = Object.fromEntries(["CAROL", "SAM", "LEO", "GUS", "PAT", "ADA"].map(name => [name, tries(name)]))
         const smiths = tries("CAROL", id("SMITH"))
         return {said, smiths, before, after: JSON.stringify(row()), theirs: row("SMITH")}

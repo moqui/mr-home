@@ -33,7 +33,7 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="ReadingsOfThing" condition="thing"><widgets>
             <container style="row items-center q-col-gutter-sm q-mb-sm">
                 <container style="col-12 col-sm m-wrap-anywhere"><label type="h5" text="Readings"/><link url="../VehicleDetail/Now" text="${thing.assetName}" icon="sym_o_directions_car" link-type="anchor" style="m-touch" parameter-map="{assetId:assetId}"/></container>
-                <container style="col-auto"><dynamic-dialog id="AddReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch bg-primary text-white" title="What does it read now?" width="420" transition="../ReadingForm" condition="page.mayRead" parameter-map="{assetId:assetId, readingId:null}"/></container>
+                <container style="col-auto"><dynamic-dialog id="AddReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch bg-primary text-white" title="What does it read now?" width="420" transition="../ReadingForm" condition="page.mayRead" parameter-map="{assetId:assetId, readingId:null, forPlanId:null}"/></container>
             </container>
             <label type="p" condition="read.failure" text="${read.failure}"/>
             <label type="p" style="m-muted" condition="!read.failure &amp;&amp; !readingList.length" text="It was not read yet"/>
@@ -45,7 +45,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="unitText" hide="!isFile"><default-field title="Unit of the reading"><display/></default-field></field>
                     <field name="noteText"><default-field title="More about it"><display style="m-wrap-anywhere"/></default-field></field>
                     <field name="change" hide="isFile || !mayEdit"><default-field title="">
-                        <dynamic-dialog id="ChangeReading_${readingId}" button-text="Change##edit" type="default" button-style="m-touch text-primary" title="Put the reading right" width="420" transition="../ReadingForm" condition="mayChange" parameter-map="{assetId:assetId, readingId:readingId}"/>
+                        <dynamic-dialog id="ChangeReading_${readingId}" button-text="Change##edit" type="default" button-style="m-touch text-primary" title="Put the reading right" width="420" transition="../ReadingForm" condition="mayChange" parameter-map="{assetId:assetId, readingId:readingId, forPlanId:null}"/>
                         <link url="../ReadingForm/remove" url-type="transition" text="Take away" link-type="hidden-form-link" style="m-touch" condition="mayRemove" confirmation="Take the reading ${valueText} away?" parameter-map="{assetId:assetId, readingId:readingId, expectedRevision:revision}"/></default-field></field>
                     <columns type="mobile"><column><field-ref name="valueText"/><field-ref name="meterText"/><field-ref name="dayText"/></column><column><field-ref name="noteText"/><field-ref name="change"/></column></columns>
                 </form-list>

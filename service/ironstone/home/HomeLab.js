@@ -332,6 +332,22 @@ function needsAttention() {
         .slice(0, 10)
     return {attention, failure: asked.find(({failure}) => failure)?.failure || null}
 }
+// Where a household plans care, Mantle's job makes the work of it each morning and tells who plans it. It is seeded paused, as businesses have it too. Without it care that is due is on Today and in the list all the
+// same, and nobody gets a notice. Neither the household nor the plan is named, as who runs the server may be of no household there
+const CARE_JOB = "generate_MaintenanceWorkOrders"
+function careJobPaused() {
+    const job = ec.entity.find("moqui.service.job.ServiceJob").condition({jobName: CARE_JOB}).disableAuthz().useCache(false).one()
+    if (job && job.paused !== "Y") return null
+    const planned = ec.entity.find("mantle.work.maintenance.MaintenanceSchedule").condition({statusId: "MschActive"}).selectField("organizationPartyId").distinct(true).disableAuthz().useCache(false).list()
+    const {isHousehold} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+    if (!Array.from(planned).some(row => isHousehold(row.organizationPartyId))) return null
+    return {
+        title: L("Notices of planned care"),
+        stateText: L("Paused"),
+        stateColor: "warning",
+        message: L("A household plans care, and the job that tells it each morning what is due is paused. Turn it on, unless you want no such notices. What is due is on Today without it.")
+    }
+}
 // get#Server
 function server() {
     requireOperator()
@@ -356,13 +372,13 @@ function server() {
         backupFailure: backups.failure,
         canRun: !!backups.out?.canRun,
         holdReason: backups.out?.mayRun && !backups.out.canRun ? backups.out.holdReason : null,
-        attention: attention.map(row => ({
+        attention: [careJobPaused()].filter(Boolean).map(row => ({...row, place: place("adminJob", CARE_JOB)})).concat(attention.map(row => ({
             title: [row.title, row.subject === "Instance" ? "" : row.subject].filter(Boolean).join(" · "),
             stateText: row.stateName,
             stateColor: row.stateColor,
             message: row.message,
             place: place(row.fixRoute, row.fixId, row.fixParameters)
-        })),
+        }))),
         checksFailure,
         steps: firstSteps(coverage),
         systemList: inSystem

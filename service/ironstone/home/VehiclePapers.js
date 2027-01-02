@@ -41,6 +41,7 @@ function rowOf(row, today, mayEdit) {
     return {
         ...{assetId: row.assetId, assetName: row.assetName, paperId: row.assetRegSeqId, revision: row.revision},
         ...{thruDay: row.thruDay, isOver: row.isOver, hearerPartyIds: list(row.hearerPartyIds), daysLeft: row.daysLeft},
+        driverPartyId: row.driverPartyId || null,
         whatText: nameOf(row),
         kindText: row.description ? row.kindText : null,
         numberText: row.registrationNumber || "",
@@ -80,23 +81,28 @@ const ending = () => soonHere()
 const ahead = () => within(FAR).paperList
 
 // ===== Today =====
-// Those of household here that the user hears of (isForMe): who drives the vehicle, else each who may change it. One that several hear of is for anyone of them, and leaves the day of all once it
-// is renewed. The day has no page and so no rights of one: who sees no belongings is asked here
+// Those of household here that the user hears of (isForMe): who drives the vehicle, and where nobody does, or who does may not renew them, as a child with a moped, each who may change it. It is
+// theirs who drives it, and for anyone of the others where there are several, and leaves the day of all once it is renewed. The day has no page and so no rights of one: who sees no belongings is asked here
 function todayOf(here) {
     const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
     if (!access.hasIn("MAINTENANCE_RESOURCE_VIEW", here)) return []
     const parameters = {organizationPartyId: here, endsWithinDays: settings.of(here).paperDays, isForMe: "Y"}
-    const out = lib.call(BELONGINGS + "find#AssetPapers", parameters)
+    // one that fails does so in a transaction of its own, so that the rest of the day is there
+    const {out, failure} = calls().read(BELONGINGS + "find#AssetPapers", parameters)
+    if (failure) ec.logger.error(`Today leaves out the papers of ${here}: ${failure}`)
     const today = belongings().today(here)
     return list(out?.paperList).map(row => itemOf(rowOf(row, today, out.mayEdit === true)))
 }
+const calls = () => ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const belongings = () => ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
 const routes = () => ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 function itemOf(row) {
-    const {assetId, paperId, revision, isOver, daysLeft, hearerPartyIds} = row
+    const {assetId, paperId, revision, isOver, daysLeft, hearerPartyIds, driverPartyId} = row
     const pageUrl = routes().page("page.vehiclePapers", {assetId})?.url || null
     const url = pageUrl && `${pageUrl}${pageUrl.includes("?") ? "&" : "?"}paperId=${encodeURIComponent(paperId)}`
     const ofThem = isOver ? "earlier" : daysLeft === 0 ? "today" : "open"
+    const isTheirs = driverPartyId === ec.user.userAccount?.partyId
+    const isForAnyone = !isTheirs && (!!driverPartyId || hearerPartyIds.length > 1)
     return {
         itemKey: `mantle.product.maintenance.AssetRegistration:${assetId}|${paperId}`,
         workEffortId: null,
@@ -104,9 +110,9 @@ function itemOf(row) {
         title: says("${paper} of ${vehicle}", {paper: row.whatText, vehicle: row.assetName}),
         url,
         whenText: row.whenText,
-        group: hearerPartyIds.length > 1 ? "anyone" : ofThem,
+        group: isForAnyone ? "anyone" : ofThem,
         isLate: isOver,
-        forPartyIds: hearerPartyIds,
+        forPartyIds: isTheirs ? [driverPartyId] : hearerPartyIds.filter(partyId => partyId !== driverPartyId),
         othersSee: true,
         inHousehold: true,
         actions:

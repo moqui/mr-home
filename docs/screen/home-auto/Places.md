@@ -17,6 +17,7 @@ place that is in no other, such as a cabin, has a time zone of its own.
 
 - **Here**: the rooms in it, and the boxes and belongings that are there and in those rooms.
 - **Chores**: the chores for it, once there are some, for who uses Chores.
+- **Repairs and care**: what is broken there and in its rooms, what was done, and the care that is planned. **Plan care** makes a plan.
 - **Details**: where the water, the power and the gas are turned off, and who to call, such as the landlord or the plumber. The
   page of a room shows those of its home too, so that nobody has to look for them when something breaks. The address and the
   time zone are there as well.
