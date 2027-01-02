@@ -183,7 +183,7 @@ feature("where the plans or the papers cannot be read, the repairs are on the da
             [ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js"), "call"]
         ]
         const were = ways.map(([script, name]) => script[name])
-        const asked = []
+        const [asked, named] = [[], []]
         const dayWithout = broken => {
             ways.forEach(([script, name], n) => {
                 script[name] = (service, ...rest) => {
@@ -192,6 +192,14 @@ feature("where the plans or the papers cannot be read, the repairs are on the da
                 }
             })
             try {
+                // what it says that it could not read, to who would have seen it
+                const missing = name =>
+                    inDay(name, () => {
+                        ec.context.put("failedParts", [])
+                        ec.resource.script("component://mr-home/service/ironstone/home/RepairToday.js").items()
+                        return {text: Array.from(ec.context.get("failedParts")).join()}
+                    }).text
+                named.push(["CAROL", "LEO", "GUS"].map(missing).join("|"))
                 return inDay("CAROL", () => {
                     const source = ec.resource.script("component://mr-home/service/ironstone/home/RepairToday.js")
                     const titles = Array.from(source.items(), item => item.title)
@@ -203,9 +211,17 @@ feature("where the plans or the papers cannot be read, the repairs are on the da
         }
         plan("Belt", {...YEAR, assetId: at.car, firstDueDay: day(0)})
         const days = [null, plans, papers].map(broken => (out => out.text ?? out.error)(dayWithout(broken)))
-        return {days, asked: new Set(asked).size}
+        // and the day itself, where the papers fail for more days than they can be asked for
+        const settings = {organizationPartyId: id("JONES")}
+        system(() => make("ironstone.home.HomeAutoSettings", {...settings, paperDays: 9999}))
+        const {failedList, groups} = inDay("CAROL", () => service(T + "get#TodayView", {sourceServiceNames: SOURCES}))
+        system(() => call("update#ironstone.home.HomeAutoSettings", {...settings, paperDays: 30}))
+        const failed = [Array.from(failedList).join(), Array.from(groups).length > 0].join()
+        return {days, named, failed, asked: new Set(asked).size}
     },
-    then({days, asked}) {
+    then({days, named, failed, asked}) {
+        failed == "The list of papers that end soon,true"
+        named == ["||", "The care that is due||", "The list of papers that end soon||"]
         days == ["true,true,1", "true,false,1", "true,true,1"]
         asked == 2
     }

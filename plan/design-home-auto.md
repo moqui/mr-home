@@ -888,9 +888,10 @@ the last is taken once the person ticks that it is right, which is asked only af
 - **Contractor:** a contact of the household's shared book on the repair, with the role `Contractor`, and a dated
   appointment as an ordinary calendar event linked to the repair, which says who comes and nothing of the repair, since everybody reads it. They need no account, and get no right by it. A quote is a file and a note.
   There is one appointment for a repair: another day moves it, and it is cancelled, if it is still to come, when the contact is taken off, somebody else
-  gets the repair, or it is done or dropped. Of one that somebody made repeat, the days that were stay and the later ones end. The repair's page shows it with its link, to who may see it in the calendar.
+  gets the repair, or it is done or dropped, also where the page of a care plan ends its work. Of one that somebody made repeat, the days that were stay and the later ones end. The repair's page shows it with its link, to who may see it in the calendar.
   It is the household's: an event that somebody moved into another calendar is theirs, and HOME neither shows, moves nor ends it. The form has the event's time as it
   was read, so a change made in the calendar meanwhile is not undone: the form says so, and can be sent again. The day that the repair is planned for goes with the contact whose day it was.
+  Care that is late or due today can be given a later day too; its plan stays due as it was.
 - **Parts:** **Something to buy** puts a line on a shopping list through Kitchen's `AddToShoppingList` dialog, linked to
   the repair. The repair shows those lines and whether they were bought. Without Kitchen, parts are written in the
   notes. There is no stock, requisition or purchase order.
