@@ -546,10 +546,15 @@ of Money by it. Of the entries of that household, those that were for that perso
 A young child whose account an adult owns and shares gets a sign-in of their own by an organizer, who makes it on the child's page for
 that same person, with a username and a code to hand over ([core §4.4](design-core-apps.md#44-sign-in-help-for-a-child)), and no link.
 The child then sees what was shared with them, and the account stays the adult's until it is handed over. That way is closed for a
-child who ever had a sign-in, who owns an account or a category, or who was chosen for an account of another household: whoever makes a
-sign-in, or a code later, could use it first. An organizer who makes the sign-in of a child, or helps with it later, could do so too, and then see what was
-shared with the child here: the child is told who made the code that was used, and cannot sign in with a password that somebody else
-chose.
+child who ever had a sign-in, or who owns an account or a category: whoever makes a sign-in could use it first. It is for who was here as a
+child alone: who was ever a member of a household, or a guest of this one, is an adult whom somebody made a child, and gets none. HOME makes
+nobody a child who is there as something else.
+
+**An organizer who helps a child with their sign-in could look into what is the child's or was shared with them**, their own accounts
+here too, by using the code before the child does. That is so for the first sign-in and for each code for a forgotten password, and it is left so,
+since a parent must be able to help. The child is told who made a code, as it is made and once it is used, and cannot sign in with a
+password that somebody else chose. No code is made, and no first sign-in, for a child who owns an account in another household or was ever
+chosen for one there: that household's money is not for this one's organizers.
 
 What is left is only for who runs the server, or administers its accounts (`ADMIN_IDENTITY_MANAGE`), and no filter stops them: to give
 a user account another person (`update#UserAccount`, Tools, an import of data), to make a user account for a person who has none
@@ -563,6 +568,9 @@ registration and a customer account are of a new person or of the account that i
 **To more people.** The dialog shows what they will gain: "Two people will see this account, its 214 entries since
 January 4, 2025, and their notes and receipts." There is no "from today" setting: a balance explained by entries one
 cannot see would only raise questions. The alternative offered is to start a new account and move the balance.
+
+**To a child.** Where an adult chooses a child for an account, the dialog says: "An organizer who helps ${name} with their sign-in could see
+this account too." The same is said as an account is handed over to a child (§4.4).
 
 **To fewer people.** The dialog lists what the change undoes for them: the budgets that count the account, goals
 inside it, planned items. The account leaves every shared budget, for all its months (§6.1), and its goals must be

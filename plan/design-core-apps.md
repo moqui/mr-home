@@ -684,19 +684,22 @@ without one, so a child without email has no way back today.
   a username on the child's page (`HouseholdServices.make#SignIn`), an account with no password is made for that same person, and the
   code of this section is shown, with which the child chooses a password. The account has what waited for the child, and this household
   keeps the sign-in. It is refused, without saying why, where a code would be, and for a child who ever had a sign-in, owns an account of
-  the household's money or was chosen for one in another household.
+  the household's money, or was ever anything but a child here.
 - It is kept only for an account this household made or its invitation did, never for an existing one that accepts, and there is
   no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
   other than a household's audience group and the groups of `mantle@household-account-groups` (none as Mantle ships; HOME's
   `MoquiConf.xml` names its own), one with access the organizer lacks (`heldBeyond`), one related to or owned by an
   organization that is no household, and one that joined or signed in to a PASS site. Nor is there one for a person who is
-  an adult member of another household: the code would open that household too, with what they organize or look after there.
+  or ever was an adult member of any household: the code would open that household too, with what they organize or look after there, or an
+  adult's account whom somebody made a child. Nor for a child who owns an account of another household's money or was ever chosen for one
+  there ([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)).
   A child or a guest elsewhere is still helped. The organizer is told only that the household cannot, and that who runs
   the server can help; the server's log has the reason.
 - **Help with sign-in** on MemberDetail makes a one-time code for an organizer with a recent sign-in: sixteen digits, shown
   once, good for 15 minutes, one at a time (`HouseholdServices.issue#SignInCode`, `end#SignInCode`; `party/HouseholdSignIn.js`).
   The child enters username and code on Change Password of the sign-in page, the code as the old password, and chooses a new
-  one. The organizer never sees or sets a password, and cannot use the code unnoticed: it ends the account's other sessions,
+  one. The organizer never sees or sets a password, and cannot use the code unnoticed, though who uses it first could look into what is the child's or was shared with
+  them, which the page says. The child is told as the code is made, by the household's notice. Used, it ends the account's other sessions,
   keys and app passwords, and the child is told by name who made it and when, in the application only. It is a reset
   password that is shown and not mailed, so the password form redeems it, and it does not count against the child's own
   mailed resets. A wrong one counts as a failed sign-in, and a second factor is still asked for.
