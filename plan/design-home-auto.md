@@ -903,9 +903,16 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
   ends one, and counts a service for it. Who has `MAINTENANCE_EXECUTE` and `_SUPERVISE` says that it is done.
 - **Done now** finishes the work that is open, or writes a finished one. A plan by a meter needs what it reads, as the next time is counted
   from that (`READING_REQUIRED`), also where the page of the repair finishes its work. Care that ended as not fixed is still to do.
-- **Skip** needs a reason, and counts anew from today, or from its day where that is to come. It takes away work that nobody has started.
+- **Skip** needs a reason. It leaves out one time, and counts on from the plan's own day where that is to come, and else from today; and in the same way from the plan's own reading
+  where that is to come, and else from what the meter reads now. Oil every 12 months or 15,000 km that is due on January 10 or at 65,000 km, and is skipped in March at 56,000 km,
+  is due next on January 10 a year later or at 80,000 km, whatever the last readings say. An estimate is shown and decides nothing. Skip takes away work that nobody has started.
+- A day that is before the last time it was done or skipped is refused for **Done now**, whatever was said of the next time since (`DATES_INVALID`).
+- A change that moves the next time takes away the work that nobody has, which is made anew for the new time. What somebody has stays, and the answer says so.
+- What a meter made due is planned for the day it is made and has no due day, so Today never says that it is late.
+- The days of warning are held to less than half of the interval (3 for a week, 13 for a month), for what is shown and for the job. With more, what is done would be to do again at once.
 - **Pause** and **End** take away work that nobody has, and leave what somebody has.
-- A service or repair that was done counts for a plan when somebody says so (`credit#CarePlan`), and not by itself.
+- A service or repair that was done counts for a plan when somebody says so (`credit#CarePlan`), and not by itself. `find#CarePlansToCredit` has the plans it may count for, before it is
+  written down and after.
 
 - The job `generate_MaintenanceWorkOrders` makes the work when it comes due within the lead days. Mantle seeds it
   paused; Home Lab's readiness list shows it when a household has a plan. The job runs with no user, and a household's
@@ -1126,7 +1133,7 @@ organization filter is empty, so `find#MyChores` finds a guest's chores by their
 | Used | Service | Not used, and why |
 | --- | --- | --- |
 | Repairs | `report#MaintenanceProblem`, `find#MaintenanceReportTargets`, `resolve#MaintenanceReportScan`, `find#`, `triage#MaintenanceRequest`; `find#`, `get#`, `create#`, `store#`, `schedule#`, `take#`, `transition#MaintenanceWorkOrder` | `act#MaintenanceWorkOrders` (bulk dispatch), `find#MaintenanceCandidates` (qualifications and capacity), timers and time, purchase links and `accept#MaintenanceService`, intervention reports, mail intake |
-| Care | `mantle.work.CarePlanServices`: `find#CarePlans`, `get#`, `store#`, `pause#`, `resume#`, `skip#`, `complete#`, `credit#`, `end#CarePlan`, `find#CareDates`; the generation job | Compliance report; `reconcile#MaintenanceSchedule`, which is for fixed dates |
+| Care | `mantle.work.CarePlanServices`: `find#CarePlans`, `count#CareDue` (for a badge), `find#CarePlansToCredit`, `get#`, `store#`, `pause#`, `resume#`, `skip#`, `complete#`, `credit#`, `end#CarePlan`, `find#CareDates`; the generation job | Compliance report; `reconcile#MaintenanceSchedule`, which is for fixed dates |
 | Things and places | `find#MaintenanceEquipment`, `find#MaintenanceFacilities`, `record#MaintenanceMeter` | `store#MaintenanceRegistration` (it takes moments and no files; `store#AssetPaper` instead), `change#MaintenanceCustody` (employees only), `move#MaintenanceEquipment` (needs Warehouse's `STOCK_MOVE`), `store#MaintenanceEquipment` (a smaller set of fields than §6.1), downtime, booking, product maintenance rules |
 
 **Which Maintenance screens are mounted.** None in the first two releases. BOSS's
