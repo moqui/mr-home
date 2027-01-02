@@ -114,7 +114,7 @@ along with this software (see the LICENSE.md file). If not, see
             once. Numbers that were given out already, or that a box has, may be printed again where the first is named.</description>
         <in-parameters>
             <parameter name="organizationPartyId"/>
-            <parameter name="firstNumber"><description>Empty: the next that is free. Or a whole number from 1 to 99999, or to the next that is free where that is higher</description></parameter>
+            <parameter name="firstNumber"><description>Empty: the next that is free. Or a whole number from 1. The last label has at most 99999, or 99999 more than the highest box where a box is above that</description></parameter>
             <parameter name="labelCount"><description>How many, from 1 to 300</description></parameter>
         </in-parameters>
         <out-parameters><parameter name="firstNumber"/><parameter name="labelCount" type="Integer"/>

@@ -314,7 +314,7 @@ function sendPdf(asked) {
 }
 
 // ===== the numbers of boxes to come =====
-// No label for a box to come has a higher one, unless the boxes do: every next box comes after the highest
+// No label for a box to come has a higher one, as every next box comes after the highest. Where the boxes do, labels go on so far after them
 const HIGHEST_LABEL = 99999
 const HIGHEST = 999999999
 // The number to offer for the next box: next, what Mantle offers, or one after the last label that was made for one to come
@@ -334,7 +334,10 @@ function reserve(p) {
     const next = Number(nextNumber(nextBoxNumber, organizationPartyId))
     const count = whole(p.labelCount, [1, MOST], 0)
     if (!count) belongings.refuse("VALUE_INVALID", "Say how many labels, from 1 to ${most}", {most: MOST})
-    const most = Math.max(HIGHEST_LABEL - count + 1, next)
+    const nextBox = Number(nextBoxNumber || 1)
+    const most = (nextBox > HIGHEST_LABEL ? nextBox + HIGHEST_LABEL : HIGHEST_LABEL) - count + 1
+    if (!text(p.firstNumber) && next > most)
+        belongings.refuse("VALUE_INVALID", "So many numbers are not left. Ask for fewer labels, or count on from the boxes")
     const first = text(p.firstNumber) ? whole(p.firstNumber, [1, most], 0) : next
     if (!first) belongings.refuse("VALUE_INVALID", "Give the first number as a whole number, up to ${most}", {most})
     const last = first + count - 1

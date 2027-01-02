@@ -264,6 +264,8 @@ feature(
             at.afterHigh = shown("BOB", {}).nextNumber
             reserve("BOB", "99990", 5)
             at.high = shown("BOB", {})
+            reserve("BOB", "", 5)
+            at.used = ["100000", ""].map(firstNumber => make("BOB", {firstNumber, labelCount: "1"}))
             at.samReset = visit("SAM", go => go.post(LABELS + "/reset")).error || ""
             visit("BOB", go => go.post(LABELS + "/reset"))
             at.reset = shown("BOB", {})
@@ -274,6 +276,8 @@ feature(
             at.tooHigh.includes("up to 99999")
             at.afterHigh == "73"
             at.high.nextNumber == "99995"
+            at.used[0].includes("up to 99999")
+            at.used[1].includes("count on from the boxes")
             at.high.isAhead
             at.samReset != ""
             at.reset.nextNumber == "42"
