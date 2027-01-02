@@ -1322,6 +1322,10 @@ Tax preparation, investment trading, payroll and customers' or suppliers' accoun
 | One household ledger, an owner and an audience on each account, one transfer between private and shared, partial totals say so | The user's, December 27, 2026 |
 | Two budget methods, chosen per household; monthly amounts with optional carry-over by default; both agree with the ledger | The user's, December 27, 2026 |
 | An organizer turns Money on for an adult without a recent sign-in, as any other app, with words on the switch that say it opens the whole history of household money (§1.1). Naming who looks after the money asks for one | The user's, December 31, 2026 |
+| Cards with RecordSpending come after statements, then the monthly budget, planned money, goals and pocket money, envelopes | The user's, January 2, 2027 |
+| An adult owns a young child's account and shares it with the child, who is told, until it is handed over | The user's, January 2, 2027 |
+| Who leaves may erase the words of their private entries; amounts and days stay (§4.5) | The user's, January 2, 2027 |
+| Assist reads Money for adults, under their own rights, as any app; off in every child profile | The user's, January 2, 2027 |
 | Allowance is an adult's explicit act in Money, never a result of a chore | Initial design §3.5, kept |
 | An entry record over one posted transaction | This draft (§3.1) |
 | The household's budget counts only accounts of household money | This draft (§6.1), so that a new reader sees every account it counts |
@@ -1340,12 +1344,8 @@ Tax preparation, investment trading, payroll and customers' or suppliers' accoun
 
 | Question | Recommended answer | What changes if different |
 | --- | --- | --- |
-| Which comes first after entries and statements: budgets, cards, or pocket money? | Cards with RecordSpending, then the monthly budget, then planned money, then pocket money (§12.1) | The order of slices 4 to 8. Pocket money alone needs only slice 1 and goals, so it can move to second place |
-| Does an adult see, by default, the accounts of a young child? | The adult owns the account and shares it with the child until it is handed over, so yes, and the child is told | If a child owns it from the start, an adult sees it only when the child shares it, and setup must say so |
 | May an adult name a stand-in for their private accounts, for illness or death? | Later, and as the owner's own choice: one named person, a waiting time, and a notice to the owner when it is used | Without it, only the server's operator can get at the records, by hand |
-| When someone leaves, may they erase the words of their private entries? | Yes; amounts and days stay (§4.5) | If nothing may be erased, their payees and notes stay in the household's database for good |
 | Should a private account be able to help fill the shared budget without being shown? | No. The person records the household's part from a shared account, or moves money in | A contribution line, with an amount the person chooses to show, would be needed in §6.1 |
 | Should notes and payees of private accounts be encrypted against the server's operator? | No. It would end search, rules and reports on them, and the operator can still change the software | Needs a key per person on their devices, as the Vault has, and a separate way to compute reports |
-| May Assist read Money? | As any app for adults, under their own rights; off in every child profile at first | An organizer's switch per household, or a new curated activity for children |
 | May a later correction of a category change an old month's report? | Yes; the entry's history shows it, and the report shows the day it was made | A "close the month" switch that keeps the figures as they were would be needed in §7.4 |
 | Is there a need for amounts owed between members? | Later. "Money owed back" (§3.5) covers one purchase; running balances between people are another feature | An amount per person on each split line |

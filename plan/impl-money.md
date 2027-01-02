@@ -12,7 +12,7 @@ Money records what people did. No phase moves money, connects to a bank or gives
 **Inputs:** [initial design §3.7](initial-design.md#37-money-simple-entries-over-reliable-financial-records) ·
 [core apps](design-core-apps.md) and [their implementation](impl-core-apps.md) · [Media's implementation](impl-media.md) (the
 pattern) · the designs of [Home & Auto](design-home-auto.md), [Projects](design-projects.md), [School](design-school.md) and
-[Kitchen](design-kitchen.md), which are built before this one, and their plans ([Home & Auto](impl-home-auto.md),
+[Kitchen](design-kitchen.md), of which Home & Auto is built before this one, and their plans ([Home & Auto](impl-home-auto.md),
 [Projects](impl-projects.md), [School](impl-school.md), [Kitchen](impl-kitchen.md)) · Mantle's
 [accounting](../../mr-mantle/docs/AccountingImplementation.md) ·
 [Practices-App-Dev](../../../../../docs/dev/Practices-App-Dev.md) · [Build-Test](../../../../../docs/Build-Test.md)
@@ -33,7 +33,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
   `find#` and `settle#LeavingMoney`, narrowing, hand over, closing, and the export of one's accounts, and extends `LeavingMoneyWalk`.
 - **No words or account numbers in an audited field.** The framework's log keeps what such a field had, and nothing can be erased from it
   ([§4.5](design-money.md#45-changing-who-sees-an-account)). Before Money writes a field of Mantle's, its phase looks whether it is audited.
-- As for Media: at most three agents at once, a reviewer included. Agents start no helpers of their own, and run focused tests only. Each worker
+- At most four agents at once, a reviewer included. Agents start no helpers of their own, and run focused tests only. Each worker
   has a worktree and the files of its phase; a file that several phases change (`Apps.js`, `MoquiConf.xml`, `PersonalFinanceServices.xml`, the
   services of leaving, `AccountDetail.xml`) belongs to one worker in a batch, and the others' lines are merged after.
 - When a batch is complete, a fresh agent that wrote none of it reviews it whole, access first and postings second, with the changes and not
@@ -63,11 +63,11 @@ leave. Until BP8b is merged no bundle has Money, so only specs turn it on.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | BP0 | The design corrected, this file | done |
-| BP1 | `HF-02` for accounts, categories, entries, their lines, their links to records, and `PersonalChange` ([§8.1](design-money.md#81-records)), all `generic-access="none"`; `personalEntryId` and `personalAccountId` with an index on the ledger. `HF-05`: `MM/service/mantle/account/PersonalFinanceScope.js` (`visible`, `recordable`, `requireSees`, `requireRecords`, which every later phase asks), and `MM/data/10-seed/PersonalFinanceFilters.xml` with the rows for these records in the three sets ([§8.2](design-money.md#82-organization-filter-rules)). An account's chosen people are added to [the rule for rows](impl-projects.md#rows-that-name-a-private-record) that name a private record (Projects' PP2b), as Kitchen's KP13 leaves it. `HF-07`: three permissions, their words (`MH/service/ironstone/home/Words.js`). `PersonalScope.spec.js` (mr-mantle) reads each as owner, as the other adult, as a child, as an administrator and in a business's request; `kept` of `HouseholdAdminView.spec.js` and `OrganizationRules.spec.js` know the new kinds | |
-| BP1b | The finance records that are there already, before a household has one: their rows of [§8.2](design-money.md#82-organization-filter-rules) in the three sets, that of `TimePeriod` excepted, which School's SP9 brings; the aliases of [the views below](#the-views-of-bp1b). `PersonalScope.spec.js` reads each of them and each view too, and a business's reports give the figures they gave: `mr-marble/test/ViewFilterAliases.spec.js`, `mr-mantle/test/OrganizationRules.spec.js`, `mr-boss/test/Accounting/AccountingPayrollOrigin.spec.js`. `AcctgTransDebitCreditSummary` is read by who sees one side of a move, and has no row of it | |
+| BP1 | `HF-02` for accounts, categories, entries, their lines, their links to records, and `PersonalChange` ([§8.1](design-money.md#81-records)), all `generic-access="none"`; `personalEntryId` and `personalAccountId` with an index on the ledger. `HF-05`: `MM/service/mantle/account/PersonalFinanceScope.js` (`visible`, `recordable`, `requireSees`, `requireRecords`, which every later phase asks), and `MM/data/10-seed/PersonalFinanceFilters.xml` with the rows for these records in the three sets ([§8.2](design-money.md#82-organization-filter-rules)). An account's chosen people are added to [the rule for rows](impl-projects.md#rows-that-name-a-private-record) that name a private record (the first part of Projects' PP2b). `HF-07`: three permissions, their words (`MH/service/ironstone/home/Words.js`). `PersonalScope.spec.js` (mr-mantle) reads each as owner, as the other adult, as a child, as an administrator and in a business's request; `kept` of `HouseholdAdminView.spec.js` and `OrganizationRules.spec.js` know the new kinds | |
+| BP1b | The finance records that are there already, before a household has one: their rows of [§8.2](design-money.md#82-organization-filter-rules) in the three sets, that of `TimePeriod` too, which School's SP9 was to bring; the aliases of [the views below](#the-views-of-bp1b). `PersonalScope.spec.js` reads each of them and each view too, and a business's reports give the figures they gave: `mr-marble/test/ViewFilterAliases.spec.js`, `mr-mantle/test/OrganizationRules.spec.js`, `mr-boss/test/Accounting/AccountingPayrollOrigin.spec.js`. `AcctgTransDebitCreditSummary` is read by who sees one side of a move, and has no row of it | |
 | BP2 | `HF-01`: the template and its eleven accounts, with codes that begin with `HOME-` (Marble's list of accounts shows them, as it shows every account of the server), `setup#HouseholdBooks` with about twenty categories, and `ensureYears(household, day)`, which locks the household's party, then makes the fiscal years from a day to the first or last there is, in order. It looks at fiscal periods only: a school year is a period too. `HF-06`: what is left of it, and `HouseholdBooks.spec.js`, which asks each path of [§4.4](design-money.md#44-every-path-that-could-show-a-private-account) outside Money: Accounting's services and reports, its registries, the search of a business, `get#OrganizationRowFilter`, the list of statement imports, the hourly job, and `setupSources` of `AccountingPolicy.js`, which today answers every organization with a preference to a system administrator and must name neither a household nor the template | |
 | BP3 | `HF-03` and `HF-04`: `MM/service/mantle/account/PersonalEntries.js` with the one posting function: checks, `ensureYears`, header with its day in `accountingDate`, lines, post with `reviewed`, `isPosted`, no message of the ledger left, no reason in words on a reversal. The balance as [§3.2](design-money.md#32-the-postings) says, and an opening day that moves back with its balance worked out or given ([§4.6](design-money.md#46-account-screens)). `store#PersonalAccount`, `record#`, `correct#`, `store#…Labels`, `delete#`, `restore#PersonalEntry`, `find#PersonalAccounts`, `find#PersonalEntries`, `get#AccountRegister`, `store#` and `merge#PersonalCategory`, `check#PersonalBooks` with its job ([§8.3](design-money.md#83-services)). Refuses a household that has a `closedDate`. `PersonalEntries.spec.js` posts each row of [§3.2](design-money.md#32-the-postings), a loan's too, and compares lines, sides, sums and the balance of each account after it; two entries at once in a year that is not there yet; a change asked of a move whose other side one does not see answers "not found", the other side checked or not, and one asked by who sees both sides but may record in one says so | |
-| BP4 | `HF-23` for entries and accounts: `RecordLinkType` rows with `check#PersonalRecordVisible` and `check#PersonalRecordEditable`, content folders, `get#PersonalHistory`; a contact named as payee (`PartyRemoval.js`, `PartyMerge.js`). Entries and accounts are added to the rule for rows that name a private record: tags, files, comments, mail and followers (`CommunicationEventRecord`, `EmailMessageRecord`, `RecordFollower`), which Projects' PP2b builds, and chosen people, which Kitchen's KP13 adds. They use the household's own tags of KP14. In `get#RecordLinkInfo` (`PARTY/CommunicationServices.xml`), where Projects' [PP1b](impl-projects.md#the-readers-past-the-filters) and School's SP2 have their households' lines: no for a household's `AcctgTrans` or `PaymentMethod`, asked before anything else, and Money's own check asked of an administrator too. The rule for rows counts both as records of Money. For these two it holds a household's alone: rows that name a business's stay as today, with a spec of a file and a comment on a business's journal and bank account. Files and comments served through `RecordFiles` and `Chatter` as the entry is seen | |
+| BP4 | `HF-23` for entries and accounts: `RecordLinkType` rows with `check#PersonalRecordVisible` and `check#PersonalRecordEditable`, content folders, `get#PersonalHistory`; a contact named as payee (`PartyRemoval.js`, `PartyMerge.js`). Entries and accounts are added to the rule for rows that name a private record: tags, files, comments, mail and followers (`CommunicationEventRecord`, `EmailMessageRecord`, `RecordFollower`), which the first part of Projects' PP2b builds, chosen people among them. They use the household's own tags of KP14. In `get#RecordLinkInfo` (`PARTY/CommunicationServices.xml`), where Projects' [PP1b](impl-projects.md#the-readers-past-the-filters) and School's SP2 have their households' lines: no for a household's `AcctgTrans` or `PaymentMethod`, asked before anything else, and Money's own check asked of an administrator too. The rule for rows counts both as records of Money. For these two it holds a household's alone: rows that name a business's stay as today, with a spec of a file and a comment on a business's journal and bank account. Files and comments served through `RecordFiles` and `Chatter` as the entry is seen | |
 | BP5 | `Money` as a root ([§1](design-money.md#1-shell)): `Apps.js`, `HOME_MONEY` in the access data and in `household-account-groups`, `MoquiConf.xml`, routes, `MountPolicy.js`, `ironstone.home.MoneyServices`. Setup, Accounts, AccountSetup for cash and bank, AccountDetail with Register, CountCash and Details, Settings, Categories | |
 | BP6 | QuickEntry (`.qvue`, `.tui.json`), Entries with ChangeSeveral and its CSV, EntryDetail, Home; the three lines of the + menu, and the palette over `find#` services ([§1.3](design-money.md#13-what-money-contributes)). `viewers="false"` on every screen with an amount or a word of an entry. Walk `CorrectedWalk` | |
 | BP7 | `HF-15`: `PersonalReports.js`, sums of ledger lines over visible accounts with the fixed sentence, `run#Spending` and `run#IncomeAndSpending`; Reports, Spending, IncomeAndSpending with print and CSV. `HF-20`: the zip of one's own accounts ([§11](design-money.md#11-documents-imports-and-exports)), made as it is asked for and not kept. The account statement of §11: a register printed for a period | |
@@ -94,7 +94,7 @@ leave. Until BP8b is merged no bundle has Money, so only specs turn it on.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | BP13 | The kinds Card and Loan in AccountSetup, AccountDetail, ImportStatement and CheckStatement, with "what you owe" (a loan without rate and term); `run#CashFlow`, `run#NetWorth` over BP7's sums, CashFlow, NetWorth. Walk `CardAndBillWalk` | |
-| BP14 | `HF-16`: RecordSpending over QuickEntry's component, `get#SpendingForRecord` for one record or a list, the household's category for each hint; the buttons and what was spent in [the four apps](#where-spending-is-recorded). VehicleCosts of Home & Auto ([§7.2 there](design-home-auto.md#72-fuel-charging-and-costs)): one report over its fuel entries, repairs, services and readings. `PersonalSpending.spec.js`: each type of record, a record the person may not see, a private entry that gives no sign, and a trip that Kitchen's job removes after 13 months while a private entry links to it. `RenovationWalk` of Projects, and the spending in `RepairKeepsHistoryWalk` of Home & Auto | |
+| BP14 | Of the apps, Home & Auto alone: the buttons of Projects, School and Kitchen come with those apps. `HF-16`: RecordSpending over QuickEntry's component, `get#SpendingForRecord` for one record or a list, the household's category for each hint; the buttons and what was spent in [the four apps](#where-spending-is-recorded). VehicleCosts of Home & Auto ([§7.2 there](design-home-auto.md#72-fuel-charging-and-costs)): one report over its fuel entries, repairs, services and readings. `PersonalSpending.spec.js`: each type of record, a record the person may not see, a private entry that gives no sign, and a trip that Kitchen's job removes after 13 months while a private entry links to it. The spending in `RepairKeepsHistoryWalk` of Home & Auto; `RenovationWalk` comes with Projects | |
 
 ### Stage 5: a budget by month (slice 5)
 
@@ -175,33 +175,39 @@ By [the contract](impl-projects.md#hk-calendar) of `HK-CALENDAR` (PP5 of Project
 
 ## 3. Order
 
-The phases of a batch touch different files and need nothing of each other. A batch starts when the one before it is reviewed and its findings are
-fixed. Money comes after the four other apps. What it needs of them: the rule for rows that name a private record (Projects' PP2b, with Kitchen's
-KP13) and a household's own tags (KP14), before BP1 and BP4; School's SP9 before BP1b and BP2; AP8 of Home & Auto before BP8b; `HK-CALENDAR` (PP5 of
-Projects) before BP18. BP14 waits for the last app it adds buttons to; one that is not built is left out and named in [Later](#6-later).
+Money is built next to what is left of [Home & Auto](impl-home-auto.md#3-order), before Projects, School and Kitchen (the user's, January 2, 2027).
+What it needs of those apps is built before it, and no more of them:
 
-| Batch | Worker 1 | Worker 2 | State |
+| Part | Of | For | What stays there |
 | --- | --- | --- | --- |
-| A | BP1 | BP9 | |
-| B | BP1b | | |
-| C | BP2 | | |
-| D | BP3 | | |
-| E | BP4 | BP5 | |
-| F | BP6 | BP7 | |
-| G | BP8 | BP10 | |
-| H | BP8b | BP10b | |
-| I | BP11 | | |
-| J | BP12 | | |
-| K | BP13 | BP15 | |
-| L | BP14 | BP16 | |
-| M | BP17 | BP19 | |
-| N | BP18 | BP20 | |
-| O | BP21 | | |
-| P | BP22 | | |
+| PP2b, part 1: [the rule for rows](impl-projects.md#rows-that-name-a-private-record) that name a private record, for a household's work as its filter is, for Home & Auto's records, and for chosen people | Projects, Kitchen's KP13 | BP1, BP4 | The mark of a person's own project and task (part 2, after PP1 and PP2); Kitchen's records |
+| KP14: a household's own tags | Kitchen | BP4 | — |
+| PP5: `HK-CALENDAR` | Projects | AP29, BP18 | — |
+| The row of `TimePeriod` in `MANTLE_PRIVATE_CONTACT` | School's SP9 | BP1b builds it | School years and days off |
 
-BP10 and BP8 are in one batch: what BP10 makes is added to the services of leaving after BP8 is merged. BP19 does the same after BP17.
+Four agents at most, reviewers among them. The phases of a batch touch different files and need nothing of each other. A phase starts when all that it
+needs is reviewed and merged and its files are free.
 
-No batch has a third worker: most phases build on the one before, or change the same screens.
+| Batch | Agent 1 | Agent 2 | Agent 3 | Agent 4 | State |
+| --- | --- | --- | --- | --- | --- |
+| 1 | AP23 | AP26 | PP2b, part 1 | BP9 | |
+| 2 | AP24 | PP5 | KP14 | BP1 | |
+| 3 | AP25 | AP27 | AP29 | BP1b | |
+| 4 | AP28 | BP2 | | | Home & Auto is complete; a full run |
+| 5 | BP3 | | | | |
+| 6 | BP4 | BP5 | BP7a | BP10 | |
+| 7 | BP6 | BP7b | BP8 | BP10b | |
+| 8 | BP8b | BP11 | BP15 | BP17 | Money can be turned on |
+| 9 | BP12 | BP14 | BP18 | BP19 | |
+| 10 | BP13 | BP16 | BP20 | | |
+| 11 | BP21 | | | | |
+| 12 | BP22 | | | | with the full run |
+
+BP7a is BP7's part of Mantle (`PersonalReports.js`, `run#Spending`, `run#IncomeAndSpending`, the zip of one's accounts), BP7b its screens, print and
+CSV. What BP10b, BP15, BP17 and BP19 make is added to the services of leaving after BP8 is merged.
+
+A file that several phases of a batch change has one owner in it, and the others' lines are merged after: `01OrganizationFilterSets.xml` (PP2b, BP1,
+BP1b), `Apps.js` and `MoquiConf.xml` (BP5, BP8, BP8b), `AccountDetail.xml` (BP8, BP11, BP12, BP13), Money's Home (BP6, BP18, BP16).
 
 To be tried first in their phase, as they could change its shape:
 
@@ -238,19 +244,15 @@ share. The plan's own:
 - **A merged category is one category in a budget**, in every month, as in the reports.
 - **No journey is recorded.** A golden path of Money would be a locked file; it is proposed to the user after stage 1.
 
-**Assumed, until the user answers** ([§15 of the design](design-money.md#15-open)). The plan goes by the recommended answers:
+**The user's answers** to [§15 of the design](design-money.md#15-open), January 2, 2027. Each is the recommended one:
 
-| Question, and what is assumed | Answer needed by | If it is different |
-| --- | --- | --- |
-| Order after statements: cards with RecordSpending, monthly budget, planned money, pocket money, envelopes | BP13 | Stages 4 to 8 change places. Goals and pocket money need stage 1 alone, but for the plan that gives an allowance |
-| An adult owns a young child's account and shares it; hand over later | BP5, for the words of AccountSetup | AccountSetup offers a child as owner, and says that an adult sees it only when the child shares it |
-| No stand-in for illness or death | none: Later | A phase after BP8 |
-| Who leaves may erase the words of their private entries | BP8; it decides `PersonalChange` in BP1 | `erase#EntryWords` is left out |
-| A private account does not help to fill the shared budget | BP15 | A contribution line in BP15 and BP16 |
-| No encryption against the server's operator | BP1 | Another design: search, rules and reports would be on the device |
-| Assist may read Money for adults, as any app; off for a child | BP5 | A switch by household, and `ai-opt-out` on the root until it is on |
-| A later correction of a category changes an old month's report | BP7 | A closed month with its figures kept, a phase of its own |
-| Amounts owed between members | none: Later | A phase after BP14 |
+- After statements come cards with RecordSpending, then the budget by month, planned money, goals and pocket money, and envelopes last.
+- An adult owns a young child's account, shares it with the child, who is told, and hands it over later.
+- Who leaves may erase the words of their private entries. Amounts and days stay.
+- Assist reads Money for adults, under their own rights, as any app; it is off for a child.
+
+**Assumed,** as the plan that the user approved says: no encryption against the server's operator; a private account does not help to fill the shared
+budget; a later correction of a category changes an old month's report. No stand-in and no amounts owed between members: [Later](#6-later).
 
 ## 5. Findings
 

@@ -56,10 +56,10 @@ No screen of HOME shows a project before this stage is reviewed.
 | PP1 | The rest of `HP-FIND` (§4.1): whose a project is, as [below](#whose-a-project-is). The mark on the project, and on a person's own task; the function and the condition in one file of `WORK`; the condition in `Households.js` `here` and `limitWork`, `AreaFilters.js` and `WorkScope.js`; the lines that read `allProjects`, sorted; `get#ProjectTemplates` | |
 | PP1b | The readers that go past the filters, for whose it is and for the trust between households (`WorkGiven.js`): [the list below](#the-readers-past-the-filters). `HP-NOTICE` (§1.3) for a person's own project | |
 | PP2 | `HP-ROLES` (§4.2), as [below](#who-works-in-it): the list of projects one works in, `WstOrgTakesPart`, `Watcher` reads, `managesProject`, a thing of HOME's projects through its project alone. The same answer for a project's events, git, Smithy, its pages and a phone. BOSS's release notes | |
-| PP2b | Rows that name a private record: files, comments, mail, tags and followers of a person's own project and of a household's work, by [the rule below](#rows-that-name-a-private-record) in `MM/service/mantle/record/PrivateRecords.js`, with `WorkEffort` as its first entity, then those that Home & Auto has by then. School, Kitchen and Money add theirs | |
+| PP2b | Rows that name a private record: files, comments, mail, tags and followers of a person's own project and of a household's work, by [the rule below](#rows-that-name-a-private-record) in `MM/service/mantle/record/PrivateRecords.js`, with `WorkEffort` as its first entity, then those that Home & Auto has by then. School, Kitchen and Money add theirs |part 1, a household's work as its filter is today, Home & Auto's records and chosen people, is built with [Money](impl-money.md#3-order), batch 1. Left for here: the mark of a person's own project and task |
 | PP3 | `HP-CREATE` (§4.1, §5.2, §11). `PROJECT_OWN` and `PROJECT_ADD` as seed data, `requireProjectCreate`, `requireCopy`, `writeMap`. `PROJECT_OWN` counts in a request of HOME only. Owner and organization of a copy come from the request, not from what is copied: `clone#Project` keeps the base's today, so a start of the household would make one's own project the household's. A marked project is copied in HOME alone. In `HouseholdTasks.js`: who may be put on a household's project or given a thing in it, and one's own task moved into a project of the household. A task whose purpose is in `EngTaskOwnService` (a chore, a learning task) is refused | |
 | PP4 | `HP-LINKS` and the rest of `HP-PAGE` (§3.3). The pages project, item and stage in `MB/service/ironstone/shared/AppPaths.js` and `MM/service/mantle/record/RecordRoutes.js`; the lines of [finding FR17](#5-findings); the row `HomeProjects` in `BPROJ/WorkItemContexts.js` with its facts in `WorkItemPage.js`. BOSS's pages are as before | |
-| PP5 | `HK-CALENDAR`, as [the notes below](#hk-calendar) correct it. In use at once by BOSS's own layers; HOME's calendar lists none until an app of HOME brings one | |
+| PP5 | `HK-CALENDAR`, as [the notes below](#hk-calendar) correct it. In use at once by BOSS's own layers; HOME's calendar lists none until an app of HOME brings one |built with [Money](impl-money.md#3-order), batch 2 |
 
 #### Whose a project is
 
@@ -278,7 +278,7 @@ findings are fixed.
 
 | Batch | Worker 1 | Worker 2 | Worker 3 | State |
 | --- | --- | --- | --- | --- |
-| A | PP1 | PP5 | PP7 | |
+| A | PP1 | PP7 | | PP5 is built with Money |
 | B | PP1b, then PP2 | | | |
 | C | PP3 | PP4 | PP2b | |
 | D | PP6 | | | |

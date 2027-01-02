@@ -26,7 +26,7 @@ Sections: [1 rules](#1-ground-rules) · [2 phases](#2-phases) · [3 order](#3-or
 
 These are Media's rules, applied here as for Media.
 
-- At most three agents at once, a reviewer included. Agents start no helpers of their own, and run focused tests only.
+- At most four agents at once, a reviewer included (three through stage 5). Agents start no helpers of their own, and run focused tests only.
 - Each worker has a worktree and the files of its phase. A file that several phases change (`Apps.js`, `MoquiConf.xml`, the filter sets,
   `HomeSearch.js`, `RecordRoutes.js`, `QuickCreate.xml`, `Demo.js`) belongs to one worker in a batch, and the others' lines are merged after.
 - When a batch is complete, a fresh agent that wrote none of it reviews it whole, access first. It gets the changes, not the workers'
@@ -107,17 +107,17 @@ With AP22 the slices A to E of §14 are complete: what the design calls the firs
 | Phase | Scope | Status |
 | --- | --- | --- |
 | AP23 | `HA-EITHER` in `WORK/MaintenancePlans.js` (§8.4), with a meter that has no catalog product, by AP21 | |
-| AP24 | CarePlansFind, CarePlanDetail; Care in the menu; care that is due in Today; the paused job on Home Lab's readiness list | |
+| AP24 | CarePlansFind, CarePlanDetail; Care in the menu; care that is due in Today; the paused job on Home Lab's readiness list; the days before care in Settings. Papers of a vehicle whose driver may not edit it, as a child with a moped: who may renew them is told on Today too, under "Anyone can do these" and not on the badge (the user's, January 2, 2027) | |
 | AP25 | The rest of `HA-VALUE` with InsuranceList as PDF and CSV; `HA-LOAN` with Loans, and things to return in Today | |
 | AP26 | `HA-LABELS` with BelongingLabels; `HA-IMPORT` with BelongingImport | |
 | AP27 | Everyone as a week grid and the chore week as PDF; turns that change each week or month; repairs as a board; the history of a thing or vehicle as PDF and CSV | |
 | AP28 | Wrap-up: the terminal twins checked, words in mr-l10n (Spanish, Chinese), [the attack surface document](../docs/security/Attack-Surface-Apps-HOME.md) and `docs/security/Attack-Surface-Data.md` of mr-moqui, README and release notes, `plans/Testing-Needed.md` for a phone, the full run | |
 
-### Stage 7: the calendar, after Projects' PP5
+### Stage 7: the calendar, with PP5 of Projects
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| AP29 | The layers Chores and House & car (§1.3), off until chosen, on `HK-CALENDAR` as [Projects' plan](impl-projects.md#hk-calendar) builds it. Their owner services answer what the app shows this person: a chore's name and day, a repair, care that is due, a paper's end. Covered by the full run of Projects | |
+| AP29 | The layers Chores and House & car (§1.3), off until chosen, on `HK-CALENDAR` as [Projects' plan](impl-projects.md#hk-calendar) builds it. Their owner services answer what the app shows this person: a chore's name and day, a repair, care that is due, a paper's end. PP5 is built before it, in batch 2 | |
 
 A screen's terminal twin comes with the screen.
 
@@ -247,12 +247,18 @@ Three workers at most. Phases in one batch touch different files, except those n
 | E | AP9 | AP15 | | on local master, not in a full run |
 | F | AP10 | AP11 | AP16 | on local master, not in a full run |
 | G | AP12 | AP19 | | on local master, not in a full run |
-| H | AP17 | AP23 | | AP17 on local master, not in a full run; AP23 open |
-| I | AP20 | AP26 | | AP20 on local master, not in a full run; AP26 open |
+| H | AP17 | | | on local master, not in a full run |
+| I | AP20 | | | on local master, not in a full run |
 | J | AP22 | | | on local master, not in a full run; the first release is complete |
-| K | AP24, then AP25 | AP27 | | |
-| L | AP28 | | | with the full run |
-| M | AP29 | | | after PP5 of Projects |
+
+**What is left is built together with [Money](impl-money.md#3-order)** (the user's, January 2, 2027), four agents at most, in its batches 1 to 4:
+
+| Batch | Of this app | Beside it | State |
+| --- | --- | --- | --- |
+| 1 | AP23, AP26 | PP2b part 1, BP9 | |
+| 2 | AP24 | PP5, KP14, BP1 | |
+| 3 | AP25, AP27, AP29 | BP1b | |
+| 4 | AP28 | BP2 | with the full run |
 
 AP12, AP17 and AP20 all change `HomeSearch.js`, so they are in three batches. AP20, AP22, AP24 and AP25 change the source of Home & Auto in
 Today and HomeAutoHome, so they follow each other.
@@ -277,7 +283,7 @@ To be tried first in their phase, as they could change its shape:
 | AP12 | PP11 | `HouseholdInvited.js`, `HouseholdGuests.js`; `keepApp` of AP8 |
 | AP1, AP2 | PP13 | It is built on both |
 | AP20 | PP18 | Repairs must be there |
-| PP5 | AP29 | The calendar layers |
+| PP5 | AP29 | The calendar layers. PP5 is built with this app's batch 2 |
 
 Some pairs change the same files and are not in work at the same time, in either order: AP3 with PP1 and PP1b, AP13 with PP1b, AP7 with
 PP2, AP6 with PP2 ([the files](impl-projects.md#3-order)). AP3 and AP13 come before PP2b, which adds this app's records to its rule.
@@ -408,7 +414,7 @@ seen in a run. The design is corrected in each.
 | FA81 | A paper has a first and a last day | `AssetRegistration` has moments, so 30 June became 1 July as the household's zone changed | `fromDay` and `thruDay` for a household; a business's rows keep their moments (AP21) |
 | FA82 | A reading has a day | On the day of a new meter two orders are right: the old one's last, or what the new one says | The one place where it fits, else it is asked (`READING_UNCLEAR`, `isBeforeReset`) (AP21) |
 | FA83 | A lower reading needs a reason | A new meter may say more than the old one, and then the distance between them was counted as driven | A reason starts the count anew whatever the number, and stays with it on another day (AP21) |
-| FA84 | Mantle's filters keep a household out of an administrator's view | Tools' Export has no filter set (`TOOLS_APP_ADMIN`), so who may export all data sees papers and things of homes too | As it was before this plan, and for the user to decide |
+| FA84 | Mantle's filters keep a household out of an administrator's view | Tools' Export has no filter set (`TOOLS_APP_ADMIN`), so who may export all data sees papers and things of homes too | It stays: it is the view of whoever runs the server, and the help and the security page say so (the user's, January 2, 2027; AP28 writes it) |
 | FA85 | A form asks for a reason only when a reading is lower | It learned that from the refusal alone, and a reason that is sent without need starts the meter anew | `check#AssetReading` answers what is needed and writes nothing, and the form shows that field (AP22) |
 | FA86 | A paper is renewed from the old one | A renewal with no last day was taken, and nobody was ever told of that vehicle's insurance again | HOME's form asks for the last day; the service takes one without, for other callers (AP22) |
 | FA87 | An address of a belonging leads a vehicle to its page | A redirect as a page is drawn is answered to the shell in `X-Redirect-To`, which the terminal does not follow: it showed an empty page | `VehiclePages.js` `leadOn` answers the terminal with a 302. The redirect to HouseholdChoice in `HouseholdRoot.js` answers it as before (seen in the code, not tried) (AP22) |

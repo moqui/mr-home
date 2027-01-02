@@ -89,8 +89,8 @@ No screen before this stage is reviewed.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | KP12 | `HK-RECIPES`: the recipe entities with their filter rows, a favorite as its person's own row, `RecipeServices.find#`, `get#` with scaling, `store#` with the version it was read at, `retire#Recipe`; what becomes of one's recipes on leaving | |
-| KP13 | `HK-RECORDLINK`: the record types, `check#KitchenRecordVisible` (a trip as its list) and `check#KitchenRecordEditable`, the content folder, `RecordLinkScreen`, `RecordRoutes.js`; Kitchen's records, and the kinds of rows that are missing (chosen people), in the rule for rows of tags, files, comments and followers that name a private record, by [its contract](impl-projects.md#rows-that-name-a-private-record) (Projects' PP2b); Money adds its own after (its BP1, BP4) | |
-| KP14 | A household's own tags in `MM/service/mantle/record/RecordTags.js` (§8.2), which Money then has too, with the specs of BOSS's case tags | |
+| KP13 | `HK-RECORDLINK`: the record types, `check#KitchenRecordVisible` (a trip as its list) and `check#KitchenRecordEditable`, the content folder, `RecordLinkScreen`, `RecordRoutes.js`; Kitchen's records, and the kinds of rows that are missing (chosen people), in the rule for rows of tags, files, comments and followers that name a private record, by [its contract](impl-projects.md#rows-that-name-a-private-record) (Projects' PP2b); Money adds its own after (its BP1, BP4) |the kinds of rows that are missing (chosen people) are built with Money, batch 1 |
+| KP14 | A household's own tags in `MM/service/mantle/record/RecordTags.js` (§8.2), which Money then has too, with the specs of BOSS's case tags |built with [Money](impl-money.md#3-order), batch 2 |
 | KP15 | `HK-NOTES`: `FoodNote`, `store#`, `find#` and `match#FoodNotes`, whose log keeps who may see a note and not its words; FoodNotes, with what its form says of an "only you" note. Notes when contacts are merged, a place gets an account (`PARTY/Household.js` `takePlace`) or somebody leaves | |
 | KP16 | Recipes and RecipeDetail with scaling, captions with the fixed sentence of §3, whose food notes come by a transition of their own, as answers are kept whole [offline](impl-app-offline.md), favorites, tags and RecordFiles (§4); Plan and Add to list are hidden until KP19 and KP20. The scenario *Peanuts* | |
 | KP17 | RecipeEdit as `.qvue` with its `.tui.json`: pasted text, what was read, steps, timers, adult help, the save over a newer version, the draft; what the form says of a new tag on an "only you" recipe | |
@@ -214,7 +214,7 @@ Three workers at most. Phases in one batch touch different files, except those n
 | A | KP1 | KP2 | KP3 | |
 | B | KP4 | KP12 | | |
 | C | KP5 | KP13 | | |
-| D | KP6 | KP7 | KP14 | |
+| D | KP6 | KP7 | | KP14 is built with Money |
 | E | KP8 | KP15 | KP25 | |
 | F | KP9 | KP16 | | the shared list can be used |
 | G | KP10 | KP17 | KP18 | with the review of KP10 |
