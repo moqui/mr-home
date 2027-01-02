@@ -21,6 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="code"/>
         <actions><set field="scanned" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').pageOf(code)"/></actions>
         <conditional-response url="../BoxDetail" parameter-map="scanned.parameters"><condition><expression>scanned.parameters.containerId</expression></condition></conditional-response>
+        <conditional-response url="../BoxForm" parameter-map="scanned.parameters"><condition><expression>scanned.isNew</expression></condition></conditional-response>
         <conditional-response url="../../Vehicles/VehicleDetail/Now" parameter-map="scanned.parameters"><condition><expression>scanned.isVehicle</expression></condition></conditional-response>
         <default-response url="../BelongingDetail/About" parameter-map="scanned.parameters"/>
         <error-response url="."/>
@@ -29,6 +30,11 @@ along with this software (see the LICENSE.md file). If not, see
         <parameter name="assetIds"/><parameter name="toFacilityId"/><parameter name="toContainerId"/><parameter name="revisions"/>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').move({assetIds, facilityId:toFacilityId, containerId:toContainerId, revisions})</script></actions>
         <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="printLabels" method="post">
+        <parameter name="assetIds"/>
+        <actions><set field="first" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').firstOf({assetIds})"/></actions>
+        <default-response url="../Labels" parameter-map="{...first, startAt:null, firstNumber:null, labelCount:null}"/><error-response url="."/>
     </transition>
     <transition name="setKind" method="post">
         <parameter name="assetIds"/><parameter name="toClassEnumId"/><parameter name="revisions"/>
@@ -49,6 +55,7 @@ along with this software (see the LICENSE.md file). If not, see
             <container style="col-12 col-sm-auto row q-gutter-sm">
                 <link url="../Add" text="Add##Belonging" icon="sym_o_add_a_photo" link-type="anchor-button" btn-type="primary" style="m-touch" condition="page.mayEdit" parameter-map="{facilityId:facilityId || null, containerId:containerId || null}"/>
                 <link url="../Boxes" text="Boxes" icon="sym_o_inventory_2" link-type="anchor-button" style="m-touch"/>
+                <link url="../Import/File" text="Import" icon="sym_o_upload_file" link-type="anchor-button" style="m-touch" condition="page.mayEdit"/>
                 <link url="." text="Photos##Show" icon="sym_o_grid_view" link-type="anchor-button" style="m-touch" condition="isPicture &amp;&amp; !page.isGrid" parameter-map="{...filters, view:'photos'}"/>
                 <link url="." text="List##Show" icon="sym_o_list" link-type="anchor-button" style="m-touch" condition="page.isGrid" parameter-map="{...filters, view:null}"/>
             </container>
@@ -77,7 +84,7 @@ along with this software (see the LICENSE.md file). If not, see
             </container>
             <container style="col-12 col-md-4">
                 <form-single name="ScanBelonging" transition="openScanned">
-                    <field name="code"><default-field title="Scan a barcode or a number"><scan-input resolver="ironstone.home.HomeAutoServices.resolve#BelongingScan" placeholder="Scan or type"/></default-field></field>
+                    <field name="code"><default-field title="Scan a label, a barcode or a number"><scan-input resolver="ironstone.home.HomeAutoServices.resolve#BelongingScan" placeholder="Scan or type"/></default-field></field>
                 </form-single>
             </container>
         </container>
@@ -90,25 +97,27 @@ along with this software (see the LICENSE.md file). If not, see
         <label type="p" condition="!page.failure &amp;&amp; !thingList.length &amp;&amp; !page.isFiltered &amp;&amp; !page.mayEdit" text="Nothing is listed yet."/>
         <section name="BelongingsFound" condition="thingList.length &amp;&amp; !page.isGrid"><widgets>
             <form-list name="BelongingList" list="thingList" skip-form="true" header-dialog="false" show-csv-button="true" row-open-field="assetName">
-                <row-selection id-field="assetId" parameter="assetIds" list-mode="true" condition="page.mayEdit &amp;&amp; isGone !== 'Y'">
-                    <action><dialog button-text="Move" button-icon="sym_o_move_location" title="Move what is ticked"/>
+                <row-selection id-field="assetId" parameter="assetIds" list-mode="true" condition="isGone !== 'Y'">
+                    <action condition="page.mayEdit"><dialog button-text="Move" button-icon="sym_o_move_location" title="Move what is ticked"/>
                         <form-single name="MoveThings" transition="move" map="{revisions:thingListRevisions, toFacilityId:null}">
                             <field name="revisions"><default-field><hidden/></default-field></field>
                             <field name="toFacilityId"><default-field title="To which place?" required="true"><drop-down><dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'place'}"/></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Move" container-style="m-touch"><submit/></default-field></field>
                         </form-single></action>
-                    <action><dialog button-text="Put in a box" button-icon="sym_o_inventory_2" title="Put what is ticked in a box"/>
+                    <action condition="page.mayEdit"><dialog button-text="Put in a box" button-icon="sym_o_inventory_2" title="Put what is ticked in a box"/>
                         <form-single name="BoxThings" transition="move" map="{revisions:thingListRevisions, toContainerId:null}">
                             <field name="revisions"><default-field><hidden/></default-field></field>
                             <field name="toContainerId"><default-field title="In which box?" required="true"><drop-down><dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'box'}"/></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Put in the box" container-style="m-touch"><submit/></default-field></field>
                         </form-single></action>
-                    <action><dialog button-text="Set the kind" button-icon="sym_o_category" title="The kind of what is ticked"/>
+                    <action condition="page.mayEdit"><dialog button-text="Set the kind" button-icon="sym_o_category" title="The kind of what is ticked"/>
                         <form-single name="KindOfThings" transition="setKind" map="{revisions:thingListRevisions, toClassEnumId:null}">
                             <field name="revisions"><default-field><hidden/></default-field></field>
                             <field name="toClassEnumId"><default-field title="Kind" required="true"><drop-down allow-empty="true"><list-options list="page.kindOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Set the kind" container-style="m-touch"><submit/></default-field></field>
                         </form-single></action>
+                    <action><dialog button-text="Print labels" button-icon="sym_o_qr_code_2" title="Labels for what is ticked"/>
+                        <form-single name="LabelsOfThings" transition="printLabels"><field name="submitButton"><default-field title="Choose the sheet" container-style="m-touch"><submit/></default-field></field></form-single></action>
                 </row-selection>
                 <field name="assetId"><default-field><hidden/></default-field></field>
                 <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{assetId:assetId, v:photoContentId, size:160}"/></default-field></field>

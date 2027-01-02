@@ -146,12 +146,18 @@ function walk({id, login, logout, call, change, system, doing, PASSWORD, home}) 
         // the server lets nobody in but by that password: what is taken off here is the grant of the service that stands for its socket
         const ask = (method, path, body = null, headers = {}) =>
             system(() =>
-                call(DAV, {
-                    method,
-                    path: path.split("/").map(encodeURIComponent).join("/"),
-                    body,
-                    headers: {Authorization: "Basic " + base64(username + ":" + password), ...headers}
-                })
+                // in no transaction, as the server answers a phone: what one service refuses is a status, and no end of the whole request
+                ec.service
+                    .sync()
+                    .name(DAV)
+                    .parameters({
+                        method,
+                        path: path.split("/").map(encodeURIComponent).join("/"),
+                        body,
+                        headers: {Authorization: "Basic " + base64(username + ":" + password), ...headers}
+                    })
+                    .ignoreTransaction(true)
+                    .call()
             )
         // what is at an address: the names there, without its own; or the status of a refusal
         function names(path) {

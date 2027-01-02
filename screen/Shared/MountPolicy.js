@@ -23,6 +23,7 @@ const SYNC_WORDS = {
     syncOpens:
         "This password opens all that you can sync here: what is yours and what your households share, and if you also work on this server, your calendars, contacts and files of work too.",
     syncListed: "A device gets all of these, and in a folder all your drives, from home and from work alike.",
+    syncOtherLayers: "Calendars from your apps at work reach a device while they are on in your calendar at work.",
     syncContacts: "Contacts alone" // offered beside all of it only where there is this word
 }
 // By the route of the root (service/ironstone/home/Apps.js)

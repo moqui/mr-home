@@ -16,6 +16,11 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Boxes" default-menu-include="false">
     <parameter name="words"/><parameter name="isEnded"/>
+    <transition name="printLabels" method="post">
+        <parameter name="boxIds"/>
+        <actions><set field="first" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').firstOf({boxIds})"/></actions>
+        <default-response url="../Labels" parameter-map="{...first, startAt:null, firstNumber:null, labelCount:null}"/><error-response url="."/>
+    </transition>
     <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').withoutList('boxList', pages => pages.boxes({words, isEnded, pageIndex}))"/>
         <set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/></actions>
     <widgets>
@@ -23,6 +28,7 @@ along with this software (see the LICENSE.md file). If not, see
             <container style="col-12 col-sm"><label type="h5" text="Boxes"/></container>
             <container style="col-12 col-sm-auto row q-gutter-sm">
                 <dynamic-dialog id="AddBoxDialog" button-text="Add a box" icon="sym_o_add" type="primary" button-style="m-touch" title="Add a box" width="480" transition="../BoxForm" condition="page.mayEdit"/>
+                <link url="../Labels" text="Labels" icon="sym_o_qr_code_2" link-type="anchor-button" style="m-touch" parameter-map="{assetIds:null, boxIds:null, startAt:null, firstNumber:null, labelCount:null}"/>
                 <link url="../Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" style="m-touch"/>
             </container>
         </container>
@@ -37,6 +43,11 @@ along with this software (see the LICENSE.md file). If not, see
         <label type="p" condition="!page.failure &amp;&amp; !boxList.length &amp;&amp; !words &amp;&amp; isEnded !== 'Y'" text="There are no boxes yet. Write a number on a box, and this says what is in it and where it stands."/>
         <section name="BoxesFound" condition="boxList.length"><widgets>
             <form-list name="BoxList" list="boxList" skip-form="true" header-dialog="false" show-csv-button="true" row-open-field="boxLabel">
+                <row-selection id-field="containerId" parameter="boxIds" list-mode="true" condition="isEnded !== 'Y'">
+                    <action><dialog button-text="Print labels" button-icon="sym_o_qr_code_2" title="Labels for what is ticked"/>
+                        <form-single name="LabelsOfBoxes" transition="printLabels"><field name="submitButton"><default-field title="Choose the sheet" container-style="m-touch"><submit/></default-field></field></form-single></action>
+                </row-selection>
+                <field name="containerId"><default-field><hidden/></default-field></field>
                 <field name="photo" hide="!isPicture" priority="1"><default-field title=""><image url="../photo" url-type="transition" width="56" height="56" style="m-photo" alt="${photoText}" condition="photoContentId" parameter-map="{boxId:containerId, v:photoContentId, size:160}"/></default-field></field>
                 <field name="boxNumber"><default-field title="Number"><display/></default-field></field>
                 <field name="boxLabel"><default-field title="Box##Home"><link url="../BoxDetail" text="${boxLabel}" link-type="anchor" style="m-touch m-wrap-anywhere" parameter-map="{containerId:containerId}"/></default-field></field>

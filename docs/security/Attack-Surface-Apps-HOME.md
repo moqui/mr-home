@@ -282,7 +282,20 @@ another household is answered like one that is not there.
   record, and is refused when it is no picture.
 - **Scans and choices.** A code that is scanned or typed is looked up among the household's own things and boxes, and nothing is asked outside. `Belongings/choices` and `Chores/ChoreForm/resources` answer 30 rows
   at most, and none to who lacks `MAINTENANCE_RESOURCE_VIEW`.
-- **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it and nobody else has changed it or added a file.
+- **Labels.** `HomeAndAuto/Label` is where the code of a printed label leads. It names a household, a record or the number of a box, and a mark (the start of a digest of the household's id and the time it was
+  set up), which tells this server's household from one of another server with the same id and is no secret: it gives no right. Who is not signed in signs in first. The page leads on only for who sees the record in that household. A
+  label of another household, of a record that was deleted, of another server and of nothing have one and the same answer, and so has a scan of one in a field. The label of a thing that the household gave away or sold still
+  opens its page, for who may see belongings there, as the lists of what is no longer there do. What is printed is a name, a number and the code: no place, price, serial number or name of the household.
+  `Belongings/Labels` needs `MAINTENANCE_RESOURCE_VIEW`; labels for boxes to come, and setting their numbers back, need `MAINTENANCE_RESOURCE_EDIT`. At most 300
+  labels are made at once, and an address has no more ids than that.
+- **Import.** `Belongings/Import` takes a CSV of 2 MB, 1,000 rows and 100 columns at most, from who holds `MAINTENANCE_RESOURCE_EDIT`, which each step asks again and Mantle for each thing. A workbook, a picture or another binary file is refused, and so is a cell of more
+  than 20,000 letters. Between the steps the text of the file is in a record of the person's own (`ironstone.home.BelongingImport`, `generic-access="none"`, not encrypted), which no page of HOME shows anybody else. Tools, Data, Export leaves it out for an administrator, and says so; a full backup, which needs the sealed
+  `ADMIN_BACKUP_DOWNLOAD`, has it with everything else. The text is deleted once the
+  things are added; the rows that were left out, with the prices in them, stay with the record until the person deletes it, or the job `clean_BelongingImports` does 7 days after the file was chosen, added or not, and no page shows it from then on. The services
+  that add and take back (`BelongingImportServices`, none of them remote) ask whose the import is. A column of prices is offered and read only for who holds
+  `HOUSEHOLD_VALUE_VIEW`, and places are made only with `FACILITY_EDIT`. Cells are text, never counted, and the file of the rows that were left out guards what a spreadsheet would read as a formula. Nothing in it is looked up outside.
+- **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it and nobody else has changed it, added a file, written about it or follows it, and while it has no tag. The person's own notes on it go with it. Of an import, what the person themselves changed, gave away or added a file to
+  since stays as well.
 - **The place or thing of a chore** is chosen with `MAINTENANCE_RESOURCE_VIEW`, asked in `store#Chore`. With Chores alone a person reads their names on the chore, without their ids, and keeps them.
 - **Vehicles** are belongings, read and changed by the same two permissions in the household of the page: their readings, fuel, papers, plate, VIN and who drives them. `Vehicles/asks`, which a form asks as
   somebody types a reading, needs the right to write one and writes nothing. `Vehicles/contacts` offers the names of the contacts that the household shares to who may change a paper, and nothing to anybody else.

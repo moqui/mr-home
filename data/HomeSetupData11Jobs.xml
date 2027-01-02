@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The jobs of IronStone HOME's own. -->
+<entity-facade-xml type="seed">
+    <!-- the lists of belongings that were brought in, or never were: a week after they were chosen (plan/design-home-auto.md §6.5) -->
+    <moqui.service.job.ServiceJob jobName="clean_BelongingImports" description="Delete lists of belongings that were brought in a week ago"
+            serviceName="ironstone.home.BelongingImportServices.clean#Imports" cronExpression="0 40 3 * * ?" paused="N"/>
+</entity-facade-xml>
