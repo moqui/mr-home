@@ -9,10 +9,10 @@ const {html} = print
 const BELONGINGS = "mantle.product.BelongingServices."
 const L = words => ec.l10n.localize(words)
 const dated = day => (day ? ec.resource.script("component://mr-home/service/ironstone/home/Chores.js").dateText(day, "") : "")
-// The most entries of a file, the latest ones
+// The most entries of a PDF, the latest ones; a CSV has all
 const MOST = 2000
-// Every entry, page after page: {failure, rows, isCut}
-function entriesOf(assetId, withPrices) {
+// Every entry, page after page, or as many as most: {failure, rows, isCut}
+function entriesOf(assetId, withPrices, most = Infinity) {
     const rows = []
     let cursor = null
     do {
@@ -20,22 +20,22 @@ function entriesOf(assetId, withPrices) {
         if (failure) return {failure, rows: [], isCut: false}
         rows.push(...list(out.historyList))
         cursor = out.nextCursor || null
-    } while (cursor && rows.length < MOST)
+    } while (cursor && rows.length < most)
     return {
         failure: null,
         rows: rows
-            .slice(0, MOST)
+            .slice(0, most)
             .filter(({kind}) => withPrices || kind !== "price")
             .map(row => ({...row, registrationNumber: null})),
-        isCut: !!cursor || rows.length > MOST
+        isCut: !!cursor || rows.length > most
     }
 }
 // As the page has its list: the day is a date there, and the words are in the language of who asks
 function inFile({assetId, withPrices}) {
     const thing = part(BELONGINGS + "get#Belonging", ofPage({assetId})).out?.belonging
-    const {failure, rows, isCut} = entriesOf(assetId, text(withPrices) === "Y")
+    const {failure, rows} = entriesOf(assetId, text(withPrices) === "Y")
     const named = rows.map(row => ({assetName: thing?.assetName || "", ...row}))
-    return {failure, isCut, historyList: pages.happened(named, "", day => day)}
+    return {failure, historyList: pages.happened(named, "", day => day)}
 }
 // What tells this thing from another
 const factsOf = thing =>
@@ -61,7 +61,7 @@ function paper({assetId, withPrices}) {
     const {out, failure} = part(BELONGINGS + "get#Belonging", ofPage({assetId}))
     const thing = out?.belonging
     if (!thing) return {failure: failure || L("That is not available")}
-    const {failure: none, rows, isCut} = entriesOf(assetId, text(withPrices) === "Y")
+    const {failure: none, rows, isCut} = entriesOf(assetId, text(withPrices) === "Y", MOST)
     if (none) return {failure: none}
     const lines = pages.happened(
         rows.map(row => ({assetName: thing.assetName || "", ...row})),

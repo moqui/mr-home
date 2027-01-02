@@ -56,7 +56,7 @@ feature("a file has the whole history for who sees the page, with what the thing
             plain: has(bob.plain, ...TOLD),
             priced: has(bob.priced, ...TOLD),
             sams: [has(sam.plain, ...TOLD), has(sam.priced, ...TOLD), sam.kind].join(" "),
-            offers: [bob, sam].map(({page}) => has(page, "Save as a file", "PDF with what it cost")),
+            offers: [bob, sam].map(({page}) => has(page, "Save as a file", "PDF with what it cost", "CSV with what it cost")),
             firstDay: bob.plain.includes(today()),
             papers: ["BOB", "SAM"].flatMap(name => [paperOf(name), paperOf(name, "Y")]).map(({page}) => has(page, ...TOLD)),
             named: has(paperOf("BOB").page, "Red &lt;b&gt; car", "<b>", "Model", "HHK 7", "Yesterday", "Today", "size:A4")
@@ -69,7 +69,7 @@ feature("a file has the whole history for who sees the page, with what the thing
         bob.kind.startsWith("application/pdf") == true
         // who does not see all repairs has none here either
         sams == `Gasoline,Insurance,24,680 Gasoline,Insurance,24,680 ${bob.kind}`
-        offers == ["Save as a file,PDF with what it cost", "Save as a file"]
+        offers == ["Save as a file,PDF with what it cost,CSV with what it cost", "Save as a file"]
         firstDay == true
         papers[0] == "HHKVIN," + plain
         papers[1] == "HHKVIN," + priced
