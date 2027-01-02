@@ -17,10 +17,12 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Reading" default-menu-include="false">
     <parameter name="assetId"/><parameter name="readingId"/>
+    <parameter name="forPlanId"><description>A care plan that waits for it: its meter is chosen, and the answer leads back to the page of the plan</description></parameter>
     <transition name="save" method="post">
         <parameter name="formFor"/><parameter name="expectedRevision"/><parameter name="productMeterTypeId"/><parameter name="meterValue"/><parameter name="readingDay"/><parameter name="isNewMeter"/><parameter name="asks"/><parameter name="reason" allow-html="any"/><parameter name="isBeforeReset"/>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').record({assetId, readingId, formFor, expectedRevision, productMeterTypeId, meterValue, readingDay, isNewMeter, asks, reason, isBeforeReset})</script></actions>
         <conditional-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"><condition><expression>formFor === 'change'</expression></condition></conditional-response>
+        <conditional-response url="//HomeAndAuto/Care/CarePlanDetail" parameter-map="{carePlanId:forPlanId, assetId:null}"><condition><expression>forPlanId</expression></condition></conditional-response>
         <default-response url="../VehicleDetail/Now" parameter-map="{assetId:assetId}"/>
         <error-response url="."/>
     </transition>
@@ -29,13 +31,14 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').removeReading({assetId, readingId, expectedRevision})</script></actions>
         <default-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"/><error-response url="../Readings" parameter-map="{assetId:assetId, readingId:null}"/>
     </transition>
-    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').readingForm({assetId, readingId})"/></actions>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/VehiclePages.js').readingForm({assetId, readingId, forPlanId})"/></actions>
     <widgets>
         <label type="p" condition="form.failure" text="${form.failure}"/>
         <section name="ReadingFields" condition="!form.failure"><widgets>
             <form-single name="AddReading" transition="save" map="form.values" focus-field="meterValue">
                 <field name="assetId"><default-field><hidden/></default-field></field>
                 <field name="readingId"><default-field><hidden/></default-field></field>
+                <field name="forPlanId"><default-field><hidden/></default-field></field>
                 <field name="formFor"><default-field><hidden/></default-field></field>
                 <field name="expectedRevision"><default-field><hidden/></default-field></field>
                 <field name="productMeterTypeId"><conditional-field condition="form.hasMeters" title="Which meter?" container-style="m-touch"><radio><list-options list="form.meterOptions" key="${key}" text="${text}"/></radio></conditional-field><default-field><hidden/></default-field></field>

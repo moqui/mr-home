@@ -11,6 +11,8 @@ const households = ec.resource.script("component://mr-mantle/service/mantle/part
 const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
 const files = ec.resource.script("component://mr-mantle/service/mantle/record/RecordContent.js")
 const belongings = () => ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
+const care = () => ec.resource.script("component://mr-home/service/ironstone/home/CarePages.js")
+const {amountText} = ec.resource.script("component://mr-home/service/ironstone/home/VehicleWords.js")
 const {plain} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
 const REPAIRS = "ironstone.home.RepairServices."
 const L = words => ec.l10n.localize(words)
@@ -211,7 +213,7 @@ function repairOf({requestId, workEffortId, asOf, asked}) {
     const record = mantle.recordOf(repair)
     const canShare = isWhole || !work
     const reporter = request?.filedByPartyId
-    const care = careOf(repair, state)
+    const kindOfCare = careOf(repair, state)
     const photos = photosOf(record)
     const visit = isWhole && contractors.length ? visitOf(work.workEffortId) : null
     const holderText = [...assignees, ...contractors].map(row => nameOf(row.partyId)).join(", ")
@@ -237,9 +239,9 @@ function repairOf({requestId, workEffortId, asOf, asked}) {
                   day: whenText(request.requestDate)
               })
             : null,
-        aboutTitle: L(care ? (care === "toDo" ? "What is to do" : "What was done") : "What's wrong"),
+        aboutTitle: L(kindOfCare ? (kindOfCare === "toDo" ? "What is to do" : "What was done") : "What's wrong"),
         whoText: assignees.length
-            ? (names => (care && state === "done" ? says("${name} did it", {name: names}) : names))(
+            ? (names => (kindOfCare && state === "done" ? says("${name} did it", {name: names}) : names))(
                   assignees.map(row => nameOf(row.partyId)).join(", ")
               )
             : isOpen && !contractors.length
@@ -247,7 +249,7 @@ function repairOf({requestId, workEffortId, asOf, asked}) {
               : null,
         contractorList: contractors.map(row => ({...reachOf(row.partyId), partyId: row.partyId, name: nameOf(row.partyId)})),
         visit,
-        lines: linesOf(repair, state, visit, care),
+        lines: linesOf(repair, state, visit, kindOfCare),
         photoList: photos.slice(0, PHOTOS).map(row => ({
             ...row,
             photoText: says("Photo of ${name}", {name: request?.requestName || work?.workEffortName || ""})
@@ -275,8 +277,11 @@ function repairOf({requestId, workEffortId, asOf, asked}) {
         ]),
         mayFollow: isOpen && can.follow && !isGiven && !followed(record),
         showsHistory: isWhole || !work,
-        historyList: isWhole || !work ? historyOf(repair, nameOf, care) : [],
+        historyList: isWhole || !work ? historyOf(repair, nameOf, kindOfCare) : [],
         forms: isOpen ? formsOf(repair, can, visit, contractors, nameOf) : {},
+        // the plan that it is of, or that it may count for
+        carePlan: isWhole ? care().planOfWork(order) : null,
+        mayCredit: state === "done" && !order?.maintenanceScheduleId && !!care().creditOf({workEffortId: work.workEffortId}),
         isReporter,
         isMine: isGiven,
         seesAll: rights.view
@@ -504,7 +509,7 @@ function formsOf(repair, can, visit, contractors, nameOf) {
             ? {
                   outcomeOptions: optionsOf(OUTCOMES),
                   isThing: !!assetId,
-                  meter: meterOf(assetId),
+                  meter: meterOf(assetId, order),
                   values: {...values, outcomeEnumId: "MoutRepaired", isUsable: "N", day: todayHere(), isLower: ""}
               }
             : null,
@@ -512,23 +517,42 @@ function formsOf(repair, can, visit, contractors, nameOf) {
         mayRemoveContact: can.give && rights.view
     }
 }
-const meterOf = assetId => {
-    const row = acts.meterOf(assetId)
-    return row
-        ? {
-              last: row.meterValue == null ? "" : String(row.meterValue),
-              asksText:
-                  row.meterValue == null
-                      ? L("What does it read now?")
-                      : says("What does it read now? The last time it was ${value}", {
-                            value: ec.l10n.format(row.meterValue, "#,##0.##")
-                        })
-          }
-        : null
+// order: work that may be of a care plan, whose own meter it asks for then, and by its name, as the thing may have another
+const meterOf = (assetId, order = null) => {
+    const row = acts.meterOf(assetId, order)
+    if (!row) return null
+    const value = row.meterValue == null ? null : ec.l10n.format(row.meterValue, "#,##0.##")
+    const asksText =
+        value == null ? L("What does it read now?") : says("What does it read now? The last time it was ${value}", {value})
+    return {
+        last: row.meterValue == null ? "" : String(row.meterValue),
+        asksText: row.isNeeded && row.meterText ? row.meterText + ": " + asksText : asksText,
+        neededText: row.isNeeded ? L("The next time is counted from that.") : null
+    }
+}
+// Of a thing with several meters, which one was read: {options, last, asksText}, where last says of each what it read; null for a thing with one or none
+function metersOf(assetId) {
+    const rows = acts.metersOf(assetId)
+    if (!rows.length) return null
+    return {
+        options: rows.map(row => ({
+            key: row.productMeterTypeId,
+            text: joined([row.meterText || L("Meter"), amountText(row.meterValue, row.meterUomId)])
+        })),
+        last: rows.map(row => [row.productMeterTypeId, row.meterValue == null ? "" : String(row.meterValue)].join("=")).join(","),
+        asksText: L("What does it read now?"),
+        neededText: null
+    }
 }
 
-// Whether what is typed is less than the last reading, which the page shows beside it: Y or N, and then the form asks whether it is right
-const isLower = ({meterValue, last}) => (text(meterValue) && Number(plain(meterValue) ?? "none") < Number(text(last)) ? "Y" : "N")
+// Whether what is typed is less than the last reading, which the page shows beside it: Y or N, and then the form asks whether it is right. Of several meters last has each (metersOf)
+function isLower({meterValue, last, meterTypeId}) {
+    const ofThis = text(last)
+        .split(",")
+        .find(part => part.startsWith(text(meterTypeId) + "="))
+    const before = text(last).includes("=") ? (ofThis || "").split("=")[1] : text(last)
+    return text(meterValue) && Number(plain(meterValue) ?? "none") < Number(before || "none") ? "Y" : "N"
+}
 
 // ReportProblem
 function reportForm({assetId, facilityId}) {
@@ -598,8 +622,16 @@ function serviceForm({assetId, facilityId}) {
             .map(([key, name]) => ({key, text: name}))
             .sort((a, b) => a.text.localeCompare(b.text)),
         isBroken: !!text(assetId) && isBroken(text(assetId)),
-        meter: meterOf(text(assetId)),
+        meter: metersOf(text(assetId)) || meterOf(text(assetId)),
+        // the plans of what it opened from, which it may count for
+        plans: (found => (found ? [{key: "", text: L("No plan")}, ...found.options] : null))(
+            text(assetId) || text(facilityId)
+                ? care().creditOf({assetId: textOrNull(assetId), facilityId: text(assetId) ? null : textOrNull(facilityId)})
+                : null
+        ),
         values: {
+            meterTypeId: metersOf(text(assetId))?.options[0].key || "",
+            countsForId: "",
             assetId: text(assetId),
             facilityId: text(assetId) ? "" : text(facilityId),
             by: "me",
@@ -709,11 +741,15 @@ function report({scanned, scanText, facilityId, ...sent}) {
         told: {type: isNew ? "success" : "info", message}
     }
 }
-function serviceDone({facilityId, ...sent}) {
+// countsForId: a plan of what the form was opened for, which is refused for another thing that was chosen there (TARGET_OTHER)
+function serviceDone({facilityId, meterTypeId, countsForId, ...sent}) {
     const assetId = textOrNull(sent.assetId)
     const out = call(
         REPAIRS + "record#ServiceDone",
-        ofPage({...sent, assetId, facilityId: assetId ? null : textOrNull(facilityId)})
+        ofPage({
+            ...{...sent, assetId, facilityId: assetId ? null : textOrNull(facilityId)},
+            ...{productMeterTypeId: textOrNull(meterTypeId), maintenanceScheduleId: textOrNull(countsForId)}
+        })
     )
     if (ec.message.hasError()) return {}
     // sent again after an answer that was lost: its record is shown, as the first time

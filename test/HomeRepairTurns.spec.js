@@ -223,7 +223,7 @@ feature(
             higher == undefined
             place.meter == null
             place.isThing == false
-            asked == {last: "", asksText: "What does it read now?"}
+            asked == {last: "", asksText: "What does it read now?", neededText: null}
             done == undefined
             code(less) == "READING_LOWER"
             less.includes("1,500") == true

@@ -33,7 +33,11 @@ Registration, inspection, insurance and others, with a number, with whom it is, 
 the day after, and asks for its own last day. **End** is for one that you gave up.
 
 A paper that ends in the next 30 days is on **Today** for who drives the vehicle, on the start page of Home & Auto and in **Vehicles**. If nobody drives it, or who drives it does not use Home & Auto,
-whoever may change belongings is told. When somebody has renewed or ended it, it is told no more. One that is over and that nobody renewed is told for 30 more days.
+whoever may change belongings is told. If who drives it may not change belongings, as a child with a moped, those who may are told too, under **Anyone can do these** on Today. When somebody has renewed or ended it, it is told no more. One that is over and that nobody renewed is told for 30 more days.
+
+### Service
+
+**Service** has the care that is planned for the vehicle, its open repairs and what was done. See **Care**. The next care is on the card of the vehicle too.
 
 ### As a file
 
@@ -47,4 +51,4 @@ only to who may see what the household's things are worth.
 ### Settings
 
 Who organizes the household finds **Settings** in Home & Auto: how the use of fuel is written, such as miles per gallon or liters per 100 km, how many days before their end papers and warranties are
-told, and who looks at a chore that asks for a look where nobody else is chosen.
+told and how many before its day care is, and who looks at a chore that asks for a look where nobody else is chosen.

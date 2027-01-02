@@ -49,5 +49,5 @@ and did stays in the history.
 
 ### Service done
 
-New wipers, the boiler serviced: **Service done** in **Repairs**, and under the **Repairs** of a thing or a place, writes down what was done, when and by whom.
-It is in the history of the thing or the place, with the repairs. For a vehicle you can add what its meter said.
+New wipers, the boiler serviced: **Service done** in **Repairs**, under the **Repairs** of a thing and the **Repairs and care** of a place, writes down what was done, when and by whom.
+It is in the history of the thing or the place, with the repairs. For a thing with a meter you can add what it said, and if it has two, which one. If a care plan is there for it, you can say that it counts for that: see **Care**.

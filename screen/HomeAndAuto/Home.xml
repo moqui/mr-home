@@ -28,6 +28,7 @@ along with this software (see the LICENSE.md file). If not, see
         </container>
         <section-include name="HomeStart" location="component://mr-home/screen/HomeAndAuto/Home/Start.xml"/>
         <section-include name="HomeRepairs" location="component://mr-home/screen/HomeAndAuto/Home/Repairs.xml"/>
+        <section-include name="HomeCare" location="component://mr-home/screen/HomeAndAuto/Home/Care.xml"/>
         <section-include name="PapersEnding" location="component://mr-home/screen/HomeAndAuto/Home/Papers.xml"/>
         <section-include name="HomeWarranties" location="component://mr-home/screen/HomeAndAuto/Home/Warranties.xml"/>
         <section-include name="HomeRecent" location="component://mr-home/screen/HomeAndAuto/Home/Recent.xml"/>

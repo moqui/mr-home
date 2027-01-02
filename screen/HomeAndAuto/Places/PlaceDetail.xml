@@ -30,7 +30,7 @@ along with this software (see the LICENSE.md file). If not, see
     <subscreens default-item="Here">
         <subscreens-item name="Here" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Here.xml"/>
         <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Chores.xml" menu-include="page?.showsChores === true"/>
-        <subscreens-item name="Repairs" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Repairs/Here.xml" menu-include="page?.showsRepairs === true"/>
+        <subscreens-item name="Repairs" menu-title="Repairs and care" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Repairs/Here.xml" menu-include="page?.showsRepairs === true"/>
         <subscreens-item name="Details" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Details.xml"/>
         <subscreens-item name="Files" menu-index="5" location="component://mr-home/screen/HomeAndAuto/Places/PlaceDetail/Files.xml"/>
         <subscreens-item name="Messages" menu-index="6" location="component://mr-home/screen/HomeAndAuto/Repairs/Messages.xml"/>

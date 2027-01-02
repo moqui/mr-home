@@ -137,6 +137,24 @@ along with this software (see the LICENSE.md file). If not, see
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').goOn(context))</script></actions>
     </service>
+    <service verb="take" noun="Care" allow-remote="false">
+        <description>I'll do it, of a care plan that is due or soon is and has no work yet: its work is made (mantle.work.CarePlanServices.make#CareWork), and is the user's. For who may say that care is done there.</description>
+        <in-parameters>
+            <parameter name="organizationPartyId"/>
+            <parameter name="maintenanceScheduleId" required="true"/>
+            <parameter name="expectedRevision"><description>The revision of the plan that the page read, which is needed</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="revision"><description>That of the work</description></parameter>
+            <parameter name="isChanged" type="Boolean"><description>False: the plan is another by now, and nothing was written</description></parameter>
+            <parameter name="message"><description>How things are now, where isChanged is false</description></parameter>
+            <parameter name="mayAgain" type="Boolean"/>
+            <parameter name="visit"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').takeCare(context))</script></actions>
+    </service>
     <service verb="finish" noun="Repair" allow-remote="false">
         <description>It is done, from wherever it was: taken, started and gone on with where that is still to do. How it went is said on the repair, where who reported it and who follows it read it.</description>
         <in-parameters>
@@ -196,7 +214,10 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="partyId"><description>For a person who lives there</description></parameter>
             <parameter name="contractorPartyId"/>
             <parameter name="meterValue"/>
+            <parameter name="productMeterTypeId"><description>Which meter of a thing with several says that; empty for the first</description></parameter>
             <parameter name="isLess"><description>Y: the reading is right, though it is less than the last one</description></parameter>
+            <parameter name="maintenanceScheduleId"><description>A care plan that it counts for, of those that find#CarePlansToCredit has: the next time is counted from it (credit#CarePlan). One by a meter needs what that
+                meter reads (READING_REQUIRED)</description></parameter>
             <parameter name="note" allow-html="any"/>
             <parameter name="contentFile" type="FileItem"/>
             <parameter name="isWorking"><description>Y: a thing that did not work properly works again</description></parameter>

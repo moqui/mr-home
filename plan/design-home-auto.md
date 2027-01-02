@@ -93,11 +93,11 @@ Home & Auto:
 - Belongings — `HomeAndAuto/Belongings`, with Boxes, Lent and borrowed, and Insurance list
 - Vehicles — `HomeAndAuto/Vehicles`
 - Repairs — `HomeAndAuto/Repairs`
-- Care — `HomeAndAuto/Care`, once plans are built (`next`)
+- Care — `HomeAndAuto/Care`
 - Settings — `HomeAndAuto/Settings`
 
-A household of one with no vehicle sees no empty areas: Vehicles and Care are in the menu once there is a vehicle or a
-plan, or from **Add** on Home.
+A household of one with no vehicle sees no empty areas: Vehicles is in the menu once there is a vehicle and Care once there is a
+plan. The first vehicle comes from **Add** on Home, the first plan from Home too, or from the page of its vehicle, thing or place.
 
 ### 1.3 What it contributes to HOME
 
@@ -693,7 +693,7 @@ differ, and neither corrects the other.
 | Line | Contents |
 | --- | --- |
 | **Layout** | Detail; photos at the top; tabs below |
-| **Sections and tabs** | *About*: details, warranty, where it is, whose; *Chores* of it, for who has Chores, which becomes *Care* with the plans and what is next; *Repairs*; *Files*: manual, receipt, warranty card; *Value* (`HOUSEHOLD_VALUE_VIEW`); *History* |
+| **Sections and tabs** | *About*: details, warranty, where it is, whose; *Care*: the plans, and the chores of it for who has Chores; *Repairs*; *Files*: manual, receipt, warranty card; *Value* (`HOUSEHOLD_VALUE_VIEW`); *History* |
 | **Actions** | Primary **Report a problem**. Move, Lend (`next`), Record spending, Add chore for this, View map, No longer ours |
 | **Navigation** | From search, a label, a place, a chore, a repair, the map's `assetDetail` key. A vehicle opens VehicleDetail instead |
 | **States** | A chore shows as a link only for a person with Chores |
@@ -758,7 +758,7 @@ Trips, live location and driver behavior are not recorded.
 First release: papers with an end date, and the due date of a chore linked to the vehicle, such as "Check tyre
 pressure".
 
-`next`: care plans for the vehicle (§8.4). A household's plan goes by days, by the vehicle's own meter (`AssetMeterSetting`, with no
+Then care plans for the vehicle (§8.4). A household's plan goes by days, by the vehicle's own meter (`AssetMeterSetting`, with no
 catalog product), or by both: "every 12 months or 15,000 km, whichever is first" (`HA-EITHER`). When the last reading is older than 30
 days and nothing known makes the plan due, it is not known whether it is, and the page asks for a new reading. What an old reading had
 reached already is due all the same, as a meter that counts does not go back. The day on which the meter may reach it is
@@ -801,7 +801,8 @@ with `endsWithinDays` and `isForMe`. One that was renewed, or that somebody ende
 - A paper that ended and that nobody renewed or ended is listed for 30 days after its last day too, as over, and then no more. These 30 days stay 30, whatever the household sets for the days before. An insurance that
   ran out is what most needs somebody, and one that nobody cares about does not stay for good.
 - When who drives the vehicle does not see belongings, those who may change them hear of it instead. A reminder to somebody who cannot open it
-  would reach nobody.
+  would reach nobody. When the driver sees them and may not change them, as a child with a moped, both hear of it: the driver knows the day, and
+  somebody else renews it. It stands under what anyone can do and is not on the badge.
 
 As the pages were built:
 
@@ -814,7 +815,7 @@ As the pages were built:
 - **A card of VehiclesFind has what is over beside what comes next.** Neither hides the other.
 - **Who hears of a paper in Today.** One that a single person hears of is theirs, and counts on the badge once its last day has come. One that several hear of stands under what anyone can do,
   which the badge never counts.
-- **Service** has the open repairs and what was done. Care plans come with §8.4, and until then nothing stands for them.
+- **Service** has the care plans of the vehicle, its open repairs and what was done. What is due of the plans is under *Now* and on the card too.
 - **Record spending** and **Paid** come with Money. *Value* has what the vehicle cost and is worth, for `HOUSEHOLD_VALUE_VIEW`.
 
 ## 8. Repairs and care
@@ -891,7 +892,7 @@ Much care is recorded after the fact: "new wipers", "boiler serviced by the inst
 vehicle or place asks what, when, by whom, reading, note and files. It makes and closes a work order in one call, so it
 is in the same history as a repair. Sent again after an answer that was lost, it opens the record that it made. Its page says what was done, when and by whom, in words of its own. It never asks for a plan. A thing that does not work properly does so until somebody says there that it works again.
 
-### 8.4 Care plans (`next`)
+### 8.4 Care plans
 
 Care by date alone is a chore linked to a thing (§3), and the ideas of §4.8 include it. A care plan is for what a chore
 cannot do: a meter, date or distance, or required steps. It is Mantle's `MaintenanceSchedule`, made by
@@ -924,6 +925,9 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
   person it reminds, as in §4.5.
 - A missed service stays due until it is done or skipped. That is right for a vehicle and wrong for a chore, which is
   one more reason for two records.
+- **Care is due without the job.** What is due is asked as somebody looks, so the pages and Today have it while the job is paused. Whoever takes it there
+  (`ironstone.home.RepairServices.take#Care`) has its work made in the same step, as the job would make it (`CarePlanServices.make#CareWork`). The job adds the work beforehand.
+  It is shared with every organization of a server, so HOME does not turn it on. Home Lab › Needs attention says that it is paused once a household has an active plan, and names neither.
 - **Required steps** (`later`) use Mantle's procedures, for a job such as draining a boiler.
 
 ### 8.5 Screens
@@ -971,8 +975,9 @@ shut-off notes and emergency contacts.
 
 | Line | Contents |
 | --- | --- |
-| **Layout** | List by next due; detail with the rule in one sentence: "Every 12 months or 15,000 km, whichever is first" |
-| **Actions** | Do it now, Skip this one with a reason, Pause, Change, End |
+| **Layout** | List by next due; detail with the rule in one sentence: "Every 12 months or 15,000 km, whichever is first". The plans of a thing are on its tab *Care*, those of a vehicle under *Service*, those of a place under *Repairs and care*; what is due is on Home |
+| **Actions** | Done now, Skip this time with a reason, Pause, Change, End. What a change leaves with somebody is said as it is saved. A service that was done has **Count it for a plan** |
+| **In Today** | What is due or soon and has no work yet is under what anyone can do, with *I'll do it*, for who may see, do and look after repairs. It is on the badge once it is somebody's. Of a plan by days alone Done is the press; of one by a meter it opens the page and asks for the reading of the plan's own meter. A meter that must be read first is asked once for a thing and meter, whatever number of plans wait for it. Above 30 one line leads to the list |
 | **States** | "We need a newer reading", with Add reading beside it, instead of a wrong date |
 | **Needs** | `HA-EITHER`, `HA-METER`, `HA-MEMBER` |
 
@@ -993,7 +998,7 @@ shut-off notes and emergency contacts.
 
 The three are one page over one row of a household, `ironstone.home.HomeAutoSettings`, which is there once somebody set something. A preference would be one for each person who looks. What is empty
 counts as the household's units, 30 and 60 days, and anyone who may look. Who looks by default is filled into the form of a chore that newly asks for a look, and a chore that is there keeps who it has. Days before
-care come with the care plans. To read it also asks for `MAINTENANCE_SETTINGS_EDIT`: to others it shows only in what it does.
+care are in no row of HOME: they are `pmLeadDays` of Mantle's policy, whose other settings a save leaves as they are, and 0, the day itself, where nobody set them. To read it also asks for `MAINTENANCE_SETTINGS_EDIT`: to others it shows only in what it does.
 
 It shows none of Maintenance's other settings: approval, closing, teams, costs, qualifications or booking.
 

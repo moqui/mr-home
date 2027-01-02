@@ -42,7 +42,8 @@ along with this software (see the LICENSE.md file). If not, see
 
     <subscreens default-item="About">
         <subscreens-item name="About" menu-index="1" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/About.xml"/>
-        <subscreens-item name="Chores" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/Chores.xml" menu-include="page?.showsChores === true"/>
+        <!-- the plans and the chores of it -->
+        <subscreens-item name="Chores" menu-title="Care##Home" menu-index="2" location="component://mr-home/screen/HomeAndAuto/Belongings/BelongingDetail/Chores.xml" menu-include="page?.showsChores === true || page?.showsCare === true"/>
         <subscreens-item name="Repairs" menu-index="3" location="component://mr-home/screen/HomeAndAuto/Repairs/Here.xml" menu-include="page?.showsRepairs === true"/>
         <!-- of one that was a vehicle, or is of no kind yet -->
         <subscreens-item name="Papers" menu-index="4" location="component://mr-home/screen/HomeAndAuto/Vehicles/VehicleDetail/Papers.xml" menu-include="page?.hasPapers === true"/>

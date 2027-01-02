@@ -11,3 +11,4 @@ Help topics of HOME's screens, for the people of a household. The rows that atta
 | [home-auto/Belongings.md](home-auto/Belongings.md) | Home & Auto: adding belongings with a photo, finding and moving them, boxes, warranties, and what is no longer yours |
 | [home-auto/Vehicles.md](home-auto/Vehicles.md) | Home & Auto: vehicles, their readings, fuel and papers, and the app's settings |
 | [home-auto/Repairs.md](home-auto/Repairs.md) | Home & Auto: reporting what is broken, who does it, what each button does, and care that was done |
+| [home-auto/Care.md](home-auto/Care.md) | Home & Auto: care plans by days or by a meter, what is due, and a service that counts |
