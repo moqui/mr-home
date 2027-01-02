@@ -476,8 +476,8 @@ current one. The rules below hold in the service, not only on the screen:
   An account that goes to another person takes nothing of this one along. When it comes back, or they get another, that one has what the
   person had, but not what was taken from them meanwhile. While they have no account at all, that is shown as theirs, and an organizer
   takes it as any other.
-- A merge of two records of one person keeps their places, apps, permissions and marks. Two with a place in the same household are not
-  merged: an organizer ends one of them first.
+- A merge of two records of one person keeps their places, apps, permissions and marks. Two who were ever in the same household at
+  the same time are two people and are not merged, after one of them left too ([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)).
 - The end of somebody's work for a business ends what the business gave, and neither their place at home nor their account (Mantle's
   `Lifecycle.js`). The business reads that the account is used beside the work, and not that it is a household.
 - Today is on for everyone and is not switched.
@@ -657,7 +657,7 @@ there is over when they become another kind of person, start from another bundle
 before anything is accepted. Then: sign in with an existing account, or make one (username, password, and an email
 address where the link was not mailed to one; it is optional, with a line for adults on what it is for). The name is the one of the invitation. Both ways are always
 there, so the page does not say whether somebody has an account. An existing account keeps its own person and takes the place that was made for
-them. A child sees, with "Only you know this password. If you
+them, unless its person was in the household at the same time as the person of the place: then they are asked to get an invitation of their own. A child sees, with "Only you know this password. If you
 forget it, an organizer of this household can help you make a new one."
 
 **A child who already has an account in another household.** The child signs in at the link first, since only then does
