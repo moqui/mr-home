@@ -56,7 +56,7 @@ No screen of HOME shows a project before this stage is reviewed.
 | PP1 | The rest of `HP-FIND` (§4.1): whose a project is, as [below](#whose-a-project-is). The mark on the project, and on a person's own task; the function and the condition in one file of `WORK`; the condition in `Households.js` `here` and `limitWork`, `AreaFilters.js` and `WorkScope.js`; the lines that read `allProjects`, sorted; `get#ProjectTemplates` | |
 | PP1b | The readers that go past the filters, for whose it is and for the trust between households (`WorkGiven.js`): [the list below](#the-readers-past-the-filters). `HP-NOTICE` (§1.3) for a person's own project | |
 | PP2 | `HP-ROLES` (§4.2), as [below](#who-works-in-it): the list of projects one works in, `WstOrgTakesPart`, `Watcher` reads, `managesProject`, a thing of HOME's projects through its project alone. The same answer for a project's events, git, Smithy, its pages and a phone. BOSS's release notes | |
-| PP2b | Rows that name a private record: files, comments, mail, tags and followers of a person's own project and of a household's work, by [the rule below](#rows-that-name-a-private-record) in `MM/service/mantle/record/PrivateRecords.js`, with `WorkEffort` as its first entity, then those that Home & Auto has by then. School, Kitchen and Money add theirs |part 1, a household's work as its filter is today, Home & Auto's records and chosen people, is built with [Money](impl-money.md#3-order), batch 1. Left for here: the mark of a person's own project and task |
+| PP2b | Rows that name a private record: files, comments, mail, tags and followers of a person's own project and of a household's work, by [the rule below](#rows-that-name-a-private-record) in `MM/service/mantle/record/PrivateRecords.js`, with `WorkEffort` as its first entity, then those that Home & Auto has by then. School, Kitchen and Money add theirs |part 1, a household's work as its filter is today, Home & Auto's records and chosen people, is built with [Money](impl-money.md#3-order), batch 1. Left for here: the mark of a person's own project and task; part 1 is built, reviewed three times: `PrivateRecords.js`, `NoteJoins.js`. A page of a business with 48,000 messages and one household takes 10 to 14 ms, 7 without the rule. Not in a full run |
 | PP3 | `HP-CREATE` (§4.1, §5.2, §11). `PROJECT_OWN` and `PROJECT_ADD` as seed data, `requireProjectCreate`, `requireCopy`, `writeMap`. `PROJECT_OWN` counts in a request of HOME only. Owner and organization of a copy come from the request, not from what is copied: `clone#Project` keeps the base's today, so a start of the household would make one's own project the household's. A marked project is copied in HOME alone. In `HouseholdTasks.js`: who may be put on a household's project or given a thing in it, and one's own task moved into a project of the household. A task whose purpose is in `EngTaskOwnService` (a chore, a learning task) is refused | |
 | PP4 | `HP-LINKS` and the rest of `HP-PAGE` (§3.3). The pages project, item and stage in `MB/service/ironstone/shared/AppPaths.js` and `MM/service/mantle/record/RecordRoutes.js`; the lines of [finding FR17](#5-findings); the row `HomeProjects` in `BPROJ/WorkItemContexts.js` with its facts in `WorkItemPage.js`. BOSS's pages are as before | |
 | PP5 | `HK-CALENDAR`, as [the notes below](#hk-calendar) correct it. In use at once by BOSS's own layers; HOME's calendar lists none until an app of HOME brings one | built with [Money](impl-money.md#3-order), batch 2, reviewed twice: `CalendarProjection.appKey` and `shownAtFirst`, `MM/service/mantle/work/CalendarLayers.js`, `define#ProjectionOwner` with `householdPartyId`. An app joins with one `CalendarProjection` row with its `appKey`, and an owner that calls `answer(appKey, context, {ofHousehold, ofNone})`; the record's entity is in `PAGES` of `RecordRoutes.js`, or its events have no link, and no value is worked out from now. An owner says `failed` outside `checkOnly` alone. `HomeCalendarFiles.spec.js` expects no layer at home yet. No real phone was tried. Not in a full run |
@@ -140,27 +140,19 @@ A record is private when its household, or a person in it, keeps it from others.
 
 - **The rows:** `CommunicationEventRecord`, `EmailMessageRecord`, `RecordFollower`, `RecordTag` and `RecordContent`, and `CommunicationEvent` for a
   note. `PrivateRecords.js` has one list of record entities, with the scope file that is asked for each.
-- **The condition.** A row passes when it names no entity of the list, or a record that the person finds, by an `_exists` on the record's id with
-  the condition of its scope file. For an entity that businesses have too, a row passes also when its record is no private one, by a not-`_exists`,
-  so every row of a business is as today.
-- **Work is the first entity.** Private is a household's work, a marked project with what is under it, and a marked task. Who finds it: in
-  `MANTLE_PRIVATE_CONTACT` as PP1's condition says, in the two other sets as `WorkScope.js` `filterMap` does. The second is needed at home: a tag
-  names the household in use, so its members would find one on somebody's own project. Today the filter for work reaches only what hangs on it by
-  `filter-through`: the join of a comment (`WorkEffortCommEvent`) and `WorkEffortContent`.
-- **Home & Auto's records are next,** in the same phase: `Asset`, `Facility`, `Container`, `Request` and `Chore`, of which a household's are
-  private. Notes on them get the household as their writer's organization, which `householdScope` gives for work alone today, so that every
-  user would find them.
-- **Filter rows of its own.** Each entity gets one in each of the three sets, with `someRecordsOnly="Y"`. `RecordContent` has `joinOr="Y"` in two
-  sets, so a part in its map would widen it, and `CommunicationEventRecord` and `EmailMessageRecord` have no row today. Without the mark a data
-  document over them would count as held by organization. Today's rows hold beside it: a file with no organization is in no find of a member, and
-  the services read it, so a spec asks them and not a find.
-- **A note on a record of the list**, by three parts joined by *or*: its `noteWriterOrganizationPartyId` is empty; no `CommunicationEventRecord` of
-  it names an entity of the list; one names a record that the person finds. A mail has no writer's organization, so a business's mail filed on a
-  private record stays its own, and only the row that files it is hidden.
-- **A comment on work** hangs on it by `WorkEffortCommEvent`, and on a person's own project it has no writer's organization (`RecordNotes.js`
-  `householdScope` gives one for a household's work only). So `CommunicationEvent` gets one more row: no note (`isRecordNote`, read by its id) that
-  a `WorkEffortCommEvent` puts on private work which the person does not find. `writerReader`, which answers changes by id, asks the same before its
-  lines for an empty organization and for `systemAdmin()`.
+- **The condition.** A row passes when it names a kind of record that is not in the list, a record of no household, or one that the person finds.
+  A row whose record is gone is found by nobody. On a server with no household the maps are empty, and every row is as it was.
+- **How an app joins:** one entry in `RECORDS` of `PrivateRecords.js`, whose head says each part: `key` and `owner`; `some` if not everybody living
+  there finds all, `guest` if a guest finds any, `also` and `always` for further limits, `isOwn` with `mine` for one person's own records. The maps
+  are functions of `{userId, partyId}`, without `_not`. Its type goes out of the reasons in `RecordTypeKinds.spec.js`. Comments need nothing more.
+  A wrong entry closes its own kind and is told in the log once.
+- **In the list now:** work by its household, things, places, boxes, requests, chores, repairs, fuel, care plans, contacts and pages.
+- **One filter row for each entity**, in `MANTLE_PRIVATE_CONTACT` alone, with `someRecordsOnly="Y"`: that set is beside the organization sets in
+  every shipped grant, which `HouseholdAdminView.spec.js` reads in every data file. A grant that is made by hand needs it too.
+- **A comment** has the household as its writer's organization, and follows its work when that moves. One on a person's own task, contact or notes has
+  the mark `isOwnRecordNote` in place of it: its author finds it everywhere, and who owns the record or is on it.
+- **For PP1:** the other rows of somebody's own record, and the comments written outside HOME. When such a task goes into a project of a business, its
+  old comments are found as those of any business's task: the page that moves it says so.
 - **The file of a comment** is a `RecordContent` row that names the `CommunicationEvent` (`log#RecordNote`). It is found by who finds that note, by
   the same condition on the note's id.
 - **Views.** A view that has no alias of a field finds nothing, as [above](#whose-a-project-is). In four over `CommunicationEvent` the
@@ -414,6 +406,9 @@ Of the review of the design against the code, December 31, 2026, and from FR31 o
 | FR44 | Every layer syncs | CalDAV gave a phone every layer that its owner admits, those turned off in the calendar too | Only those that are on (PP5). For a business, Team absence, Due maintenance and Campaign calendar leave phones until turned on |
 | FR45 | A layer that cannot be read is left out | One household that failed gave a phone a shorter list with no error, and it would take the events away | 409 for that collection alone, and the page names the layer (PP5) |
 | FR46 | What is turned off stays off | Three presses at one moment lost one, an “off” too | A lock on the account, and the page sends its presses one after the other (PP5) |
+| FR47 | Rows that name a care plan, a fuel entry, a repair or a contact are as private as it | Comments and files on them were found by everybody on the server | Each record type is in the list or has a reason, and a spec reads them all (PP2b) |
+| FR48 | A comment of one’s own is there | One written at home on one’s own task was gone for its author at work, and for a guest at once | The mark `isOwnRecordNote` (PP2b) |
+| FR49 | A comment on a product in HOME | It has no household, and everybody finds it, as a business’s | No page of HOME has one. It stays |
 
 What held up: menu entries by an expression, one setting for whether members take part, the `Default` flow with its moves, and
 `WevGeneral` with the household as a party to open a person's project. `WevAllUsers` would open such a project to everybody on the server, so
