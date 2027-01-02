@@ -528,10 +528,12 @@ all there is (§9.3).
 **Two contacts that are one person.** Whoever may merge two parties (`merge#Parties`), and nobody through Money, makes what
 was the merged one's the kept one's: the accounts and categories they own, and the entries that name them as the person
 it was for or as the payee. Each is a change of that record, with a raised `revision` and a row of `PersonalChange`. So
-that no merge gives one person's account to another, two who were ever in one household at the same time are two people,
-after one of them left too: that merge is refused. The refusal says so to whoever runs the server and to others only that
-they may not merge the two, and never names a record of Money. Who left and came back as a new contact is merged, and finds
-their accounts again. The other way is an invitation to a place that was made for somebody without a sign-in
+that no merge gives one person's account to another, two who were ever in one household at the same time are not merged,
+after one of them left too, when both have or ever had a sign-in, or when either owns an account or a category of Money or
+was ever chosen for an account, in any household. Somebody who was entered twice by mistake, as a child without a sign-in,
+is merged once an organizer has ended one of the two places. Each refusal, that of two places too, says the same to whoever
+runs the server, and to others only that they may not merge the two; none names Money, so the words tell nobody of an
+account. Who left and came back as a new contact is merged, and finds their accounts again. The other way is an invitation to a place that was made for somebody without a sign-in
 ([core §4.3](design-core-apps.md)): an organizer chooses who gets the link, whoever accepts it with an account of their
 own takes the place, and the same of that household alone moves to them. A place whose person has a sign-in, a closed one
 too, is taken by nobody, nor by who was in the household at the same time as its person: they need an invitation of their

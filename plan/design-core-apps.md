@@ -476,8 +476,8 @@ current one. The rules below hold in the service, not only on the screen:
   An account that goes to another person takes nothing of this one along. When it comes back, or they get another, that one has what the
   person had, but not what was taken from them meanwhile. While they have no account at all, that is shown as theirs, and an organizer
   takes it as any other.
-- A merge of two records of one person keeps their places, apps, permissions and marks. Two who were ever in the same household at
-  the same time are two people and are not merged, after one of them left too ([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)).
+- A merge of two records of one person keeps their places, apps, permissions and marks. Two with a place in the same household are not
+  merged: an organizer ends one of them first. Two who were in one at the same time are not merged later either when both had a sign-in or one has to do with its money ([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)).
 - The end of somebody's work for a business ends what the business gave, and neither their place at home nor their account (Mantle's
   `Lifecycle.js`). The business reads that the account is used beside the work, and not that it is a household.
 - Today is on for everyone and is not switched.
