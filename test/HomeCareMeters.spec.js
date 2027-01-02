@@ -108,6 +108,9 @@ feature("a service that was done says which meter was read and counts for a plan
                     ...more
                 }).error || ""
             return {
+                meters: ["", at.oil, at.paint].map(countsForId =>
+                    go.page(R + "ServiceDone/meters", {assetId: at.tractor, countsForId})
+                ),
                 form: has(form, "Which meter?", "Does it count for a care plan?", "Oil (by "),
                 other: save({what: "First", countsForId: at.oil, meterTypeId: ODOMETER, meterValue: "1,010"}),
                 right: save({what: "Second", countsForId: at.oil, meterTypeId: HOURS, meterValue: "321"})
@@ -132,8 +135,14 @@ feature("a service that was done says which meter was read and counts for a plan
         }))
         return {...sent, counted, later, after: planNow(at.oil)}
     },
-    then({form, other, right, counted, later, after}) {
+    then({meters, form, other, right, counted, later, after}) {
         form == "Which meter?,Does it count for a care plan?,Oil (by "
+        // that of the plan alone, where it goes by one
+        meters.map(text =>
+            JSON.parse(text)
+                .map(row => row.value)
+                .join()
+        ) == [ODOMETER + "," + HOURS, HOURS, ODOMETER + "," + HOURS]
         code(other) == "READING_REQUIRED"
         right == ""
         counted.lastDoneReading == 321

@@ -180,14 +180,40 @@ const READING = "CareReadingDialog"
 // An address of the page that opens a dialog, for what a page or a day read at this revision
 const asking = (url, dialog, revision) =>
     url && `${url}${url.includes("?") ? "&" : "?"}asOf=${encodeURIComponent(revision)}&_openDialog=${dialog}`
+// Whether it is as it was read: work that the job made since, and that nobody has, changes nothing
+const isAsRead = (plan, revision) => [plan.revision, plan.revisionBefore].includes(text(revision) || "-")
+// Those who have its work but for who asks, and how the page says so, as that of a repair does
+const isOther = partyId => partyId !== ec.user.userAccount?.partyId
+const othersOn = plan => list(plan.openWorkPartyIds).filter(isOther)
+const heldText = plan => says("It is with ${names} now.", {names: list(plan.openWorkNames).filter(Boolean).join(", ")})
+function holderOf(plan) {
+    if (!plan.openWorkEffortId) return null
+    if (othersOn(plan).length) return heldText(plan)
+    return L(list(plan.openWorkPartyIds).length ? "It is yours now" : "Nobody has it yet")
+}
+// What Done asks first where somebody else has the work: who does it then takes it over from them
+function takenOver(plan) {
+    const others = othersOn(plan)
+    if (!others.length) return null
+    const contacts = list(plan.openWorkContractorIds)
+    return [
+        heldText(plan),
+        others.some(partyId => !contacts.includes(partyId)) ? L("Who had it is told.") : null,
+        contacts.length ? L("The contact is not told: call them.") : null
+    ]
+        .filter(Boolean)
+        .join(" ")
+}
 // Where the plan is another by now, the page opens without the dialog and says so. The dialog is there for its button, with another id
 function dialogsOf(plan, {asOf, asked}) {
     const verb = Object.keys(DIALOGS).find(name => DIALOGS[name] === asked)
-    const isTurned = !!verb && !!text(asOf) && text(asOf) !== plan.revision
+    const isTurned = !!verb && !!text(asOf) && !isAsRead(plan, asOf)
     return {
-        turnedText: isTurned
-            ? L("Somebody changed this plan, or did or skipped it, since you read it. This is how it is now.")
-            : null,
+        turnedText: !isTurned
+            ? null
+            : othersOn(plan).length
+              ? heldText(plan)
+              : L("Somebody changed this plan, or did or skipped it, since you read it. This is how it is now."),
         dialogIds: {...DIALOGS, ...(isTurned ? {[verb]: DIALOGS[verb] + "Now"} : {})}
     }
 }
@@ -217,6 +243,7 @@ function planOf({carePlanId, asOf, asked}) {
             ...{assetId: plan.assetId, facilityId: plan.facilityId, name: row.aboutText},
             opens: may("MAINTENANCE_RESOURCE_VIEW")
         },
+        holderText: holderOf(plan),
         lines: linesOf(plan, row, today),
         at: {
             reading: at("reading", mayRead),
@@ -254,7 +281,11 @@ function linesOf(plan, {nextText: next, lastText: last}, today) {
                 ? null
                 : joined([amountText(plan.lastReading, plan.meterUomId), dayText(plan.lastReadingDay, today)])
         ],
-        ["Told before", plan.leadDays ? daysText(plan.leadDays) : L("On the day itself")]
+        // by a meter alone it has no day to be told before
+        [
+            "Told before",
+            !plan.intervalQuantity && !plan.dueDay ? null : plan.leadDays ? daysText(plan.leadDays) : L("On the day itself")
+        ]
     ]
         .filter(([, value]) => value)
         .map(([name, value]) => ({nameText: L(name), valueText: value}))
@@ -291,6 +322,7 @@ function doneForm(plan, today) {
     return {
         ...meter,
         hasMeter,
+        takenOverText: takenOver(plan),
         peopleOptions: Object.entries(names)
             .map(([key, name]) => ({key, text: key === mine ? says("${name} (you)", {name}) : name}))
             .sort((a, b) => (a.key === mine ? -1 : b.key === mine ? 1 : a.text.localeCompare(b.text))),
@@ -451,10 +483,9 @@ function saidIn(form) {
     if (!values.meterIntervalQuantity) values.productMeterTypeId = null
     return values
 }
-const targetIn = ({assetId, facilityId}) => ({
-    assetId: textOrNull(assetId),
-    facilityId: text(assetId) ? null : textOrNull(facilityId)
-})
+const targetIn = ({assetId, facilityId}) => ({assetId: textOrNull(assetId), facilityId: textOrNull(facilityId)})
+const isOfBoth = ({assetId, facilityId}) => !!text(assetId) && !!text(facilityId)
+const ONE_OF_THEM = "Say what it is for: one thing or one place, and not both"
 // The next times in words, as Mantle works them out, for the form as it stands: or what is still to be said
 function datesText({leadDays, ...form}) {
     const values = saidIn(form)
@@ -465,6 +496,7 @@ function datesText({leadDays, ...form}) {
     }
     if (!text(form.carePlanId) && !text(form.assetId) && !text(form.facilityId))
         return L("Say what it is for: one thing or one place")
+    if (!text(form.carePlanId) && isOfBoth(form)) return L(ONE_OF_THEM)
     if (!values.intervalQuantity && !values.meterIntervalQuantity)
         return L("Say after what time it is due again, or after how much on its meter")
     const ids = text(form.carePlanId) ? {maintenanceScheduleId: form.carePlanId} : targetIn(form)
@@ -492,6 +524,7 @@ function datesText({leadDays, ...form}) {
 function save(form) {
     const carePlanId = idsFor(form.formFor, {[CHANGE]: form.carePlanId})?.[CHANGE]
     if (carePlanId == null) return null
+    if (!carePlanId && isOfBoth(form)) return void ec.message.addError(L(ONE_OF_THEM))
     const values = saidIn(form)
     if (!values) return null
     const fields = {...values, name: form.planName, instructions: textOrNull(form.instructions)}
@@ -501,7 +534,9 @@ function save(form) {
         if (!plan) return void ec.message.addError(now.failure || L("That is not available"))
         const nowWords = joined([plan.name, ruleText(plan), nextText(plan, todayHere())])
         fields.maintenanceScheduleId = carePlanId
-        fields.expectedRevision = revisionFor(carePlanId, form.expectedRevision, plan.revision, nowWords)
+        fields.expectedRevision = isAsRead(plan, form.expectedRevision)
+            ? text(form.expectedRevision)
+            : revisionFor(carePlanId, form.expectedRevision, plan.revision, nowWords)
         if (!fields.expectedRevision) return null
     } else Object.assign(fields, {...targetIn(form), operationKey: textOrNull(form.operationKey)})
     const out = call(CARE + "store#CarePlan", ofPage(fields))

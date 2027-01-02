@@ -605,13 +605,17 @@ function urgentHelp({assetId, facilityId}) {
     }
 }
 // ServiceDone
-function serviceForm({assetId, facilityId}) {
+function serviceForm(asked) {
     const rights = mayHere()
     if (!rights.maySay) return {failure: L("You may not write down what was done here")}
+    const targets = targetsOf(asked)
+    // what is not there for them is not read either
+    const assetId = targets.thingOptions.length ? asked.assetId : null
+    const {facilityId} = asked
     const mine = ec.user.userAccount?.partyId
     const names = lib.partyNames(households.peopleOf(here()))
     return {
-        ...targetsOf({assetId, facilityId}),
+        ...targets,
         byOptions: [
             {key: "me", text: L("I did")},
             {key: "person", text: L("Somebody of us")},
@@ -640,6 +644,13 @@ function serviceForm({assetId, facilityId}) {
             operationKey: ec.user.randomString(24)
         }
     }
+}
+// The meters of a thing for who says what was read, which are that of the plan alone where it counts for one that goes by a meter: {value, label}
+function meterChoices({assetId, countsForId}) {
+    const all = care().meterChoices(assetId)
+    const ofPlan = text(countsForId) ? care().meterOfPlan(text(countsForId)) : null
+    const own = all.filter(row => row.key === ofPlan)
+    return (own.length ? own : all).map(({key, text: label}) => ({value: key, label}))
 }
 // The contacts that the household shares, for who says who does a repair
 function contactChoices({term}) {
@@ -764,7 +775,7 @@ function follow(ids) {
 }
 
 ;({
-    ...{find, mayHere, openOf, atHome, isBroken, repairOf, sendPhoto, reportForm, serviceForm, contactChoices},
+    ...{find, mayHere, openOf, atHome, isBroken, repairOf, sendPhoto, reportForm, serviceForm, meterChoices, contactChoices},
     ...{act, report, serviceDone, follow, isLower, tell},
     ...{asking, foundOf, careOf, joined, WAITS_FOR}
 })

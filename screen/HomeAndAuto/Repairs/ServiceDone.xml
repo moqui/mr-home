@@ -23,6 +23,11 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="../RepairDetail/About" parameter-map="{workEffortId:made.workEffortId || null, assetId:null, facilityId:null}"/>
         <error-response url="."/>
     </transition>
+    <!-- the meters of the thing, or that of the plan that it counts for -->
+    <transition name="meters" method="get" read-only="true"><parameter name="countsForId"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').meterChoices({assetId, countsForId}))</script></actions>
+        <default-response type="none"/>
+    </transition>
     <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/RepairPages.js').serviceForm({assetId, facilityId})"/></actions>
     <widgets>
         <label type="p" condition="form.failure" text="${form.failure}"/>
@@ -40,7 +45,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="contractorPartyId"><default-field title="Which contact of the household?"><drop-down allow-empty="true"><dynamic-options transition="//HomeAndAuto/Repairs/contacts" server-search="true" min-length="0"/></drop-down><visible-when field="by" value="contractor"/></default-field></field>
                 <!-- of what this was opened from -->
                 <field name="countsForId"><conditional-field condition="form.plans" title="Does it count for a care plan?"><drop-down><list-options list="form.plans" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
-                <field name="meterTypeId"><conditional-field condition="form.meter?.options" title="Which meter?" container-style="m-touch"><radio><list-options list="form.meter.options" key="${key}" text="${text}"/></radio></conditional-field><default-field><ignored/></default-field></field>
+                <field name="meterTypeId"><conditional-field condition="form.meter?.options" title="Which meter?"><drop-down><list-options list="form.meter.options" key="${key}" text="${text}"/>
+                    <dynamic-options transition="meters" depends-optional="true" parameter-map="{assetId:form.values.assetId}"><depends-on field="countsForId"/></dynamic-options></drop-down></conditional-field><default-field><ignored/></default-field></field>
                 <field name="meterValue"><conditional-field condition="form.meter" title="${form.meter.asksText}"><text-line size="10"/></conditional-field><default-field><ignored/></default-field></field>
                 <!-- asked only after a lower reading; a client that does not ask the server as somebody types has it always -->
                 <field name="isLower"><conditional-field condition="!form.meter || sri.getRenderMode() !== 'qvt'"><ignored/></conditional-field><default-field title="" container-style="hidden"><text-line default-transition="//HomeAndAuto/Repairs/isLower" parameter-map="{last:form.meter.last}"><depends-on field="meterValue"/><depends-on field="meterTypeId"/></text-line></default-field></field>

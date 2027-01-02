@@ -45,12 +45,14 @@ along with this software (see the LICENSE.md file). If not, see
                     <container style="row items-center">
                         <status-chip text="${page.stateText}" color="${page.stateColor}" style="q-ml-none q-mr-sm"/>
                         <link url="//HomeAndAuto/Repairs/RepairDetail/About" text="${page.workText}" icon="sym_o_build" link-type="anchor" style="m-touch" condition="page.workText" parameter-map="{workEffortId:plan.openWorkEffortId, requestId:null}"/>
+                        <label type="span" style="q-ml-sm m-wrap-anywhere" text="${page.holderText}" condition="page.holderText"/>
                     </container>
                 </container>
                 <container style="col-12 col-sm-auto row q-gutter-sm">
                     <dynamic-dialog id="CareReadingDialog" button-text="Add reading" icon="sym_o_speed" type="default" button-style="m-touch ${page.at.reading === 'main' ? 'bg-primary text-white' : ''}" title="What does it read now?" width="420" transition="//HomeAndAuto/Vehicles/ReadingForm" condition="page.at.reading" parameter-map="{assetId:plan.assetId, readingId:null, forPlanId:carePlanId}"/>
                     <link url="press" text="I'll do it" icon="sym_o_back_hand" link-type="hidden-form" btn-type="primary" style="m-touch" condition="page.at.take" parameter-map="{carePlanId:carePlanId, verb:'take', expectedRevision:plan.revision}"/>
                     <container-dialog id="${page.dialogIds.done}" button-text="Done now" icon="sym_o_check" type="default" button-style="m-touch ${page.at.done === 'main' ? 'bg-primary text-white' : ''}" title="Done: ${plan.name}" width="480" condition="page.doneForm">
+                        <label type="p" style="m-wrap-anywhere" text="${page.doneForm.takenOverText}" condition="page.doneForm.takenOverText"/>
                         <form-single name="CareDone" transition="done" map="page.doneForm.values">
                             <field name="carePlanId"><default-field><hidden/></default-field></field>
                             <field name="expectedRevision"><default-field><hidden/></default-field></field>
