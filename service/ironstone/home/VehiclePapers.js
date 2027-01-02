@@ -89,7 +89,10 @@ function todayOf(here) {
     const parameters = {organizationPartyId: here, endsWithinDays: settings.of(here).paperDays, isForMe: "Y"}
     // one that fails does so in a transaction of its own, so that the rest of the day is there
     const {out, failure} = calls().read(BELONGINGS + "find#AssetPapers", parameters)
-    if (failure) ec.logger.error(`Today leaves out the papers of ${here}: ${failure}`)
+    if (failure) {
+        ec.logger.error(`Today leaves out the papers of ${here}: ${failure}`)
+        ec.resource.script("component://mr-home/service/ironstone/home/Today.js").leftOut(L("The list of papers that end soon"))
+    }
     const today = belongings().today(here)
     return list(out?.paperList).map(row => itemOf(rowOf(row, today, out.mayEdit === true)))
 }
