@@ -35,6 +35,8 @@ the day after, and asks for its own last day. **End** is for one that you gave u
 A paper that ends in the next 30 days is on **Today** for who drives the vehicle, on the start page of Home & Auto and in **Vehicles**. If nobody drives it, or who drives it does not use Home & Auto,
 whoever may change belongings is told. When somebody has renewed or ended it, it is told no more. One that is over and that nobody renewed is told for 30 more days.
 
+The last day of each paper is in the calendar too, without its number, for who turns on **House & car** there ([Repairs](Repairs.md#in-the-calendar)).
+
 ### As a file
 
 **CSV** on **All readings** and on **Fuel** saves the whole list, in the household's units and days.
