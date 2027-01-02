@@ -22,18 +22,24 @@ becomes of every row, and what is wrong with one that is left out. Up to 1,000 r
 Places and boxes are found by their names, a box by its number too, and a place in another as *House / Garage*. Those that are not here yet
 are made only when you say so. A car needs its kind beside its license plate.
 
-Afterwards you can save the rows that were left out as a file, put them right and bring them in. What is here already is not added twice
-and stays as it is now, also when the file says something else. **Take it back** deletes what the import added, within a day, but not what somebody
-else has changed since. Places and boxes that it made stay.
+Afterwards you can save the rows that were left out as a file, put them right and bring them in. Or bring in the whole list again: a row is
+here already when its number and its name are, or when all that it says is. It is not added twice, the thing stays as it is now, and the page
+names it. A row with the same name that says something else may be a thing you have: it is left out unless you choose it. Another list may
+have the same numbers: where only the number is the same, the row is new, and you can leave it out.
+
+If the connection breaks while things are added, open **Import** again and press **What became of it**. The page says how far it came, and
+**Go on** adds the rest. **Take it back** deletes what the import added, within a day, but not what you or somebody else has changed since.
+Places and boxes that it made stay. The rows that were left out are deleted 7 days after you chose the file, or when you press **Delete this page**.
 
 ### Labels
 
 Tick things or boxes and choose **Print labels**, or press **Print a label** on the page of one. A label has its name, its number and a code. Who
-scans the code with a phone and is of the household comes to its page; anybody else learns nothing from it. Choose the sheet of labels
-you have, and the first label on it that is still free. Print at 100 percent.
+scans the code with a phone and is of the household comes to its page, also once the thing is no longer yours; anybody else learns nothing
+from it. Choose the sheet of labels you have, and the first label on it that is still free. Print at 100 percent. Up to 300 are printed at once.
 
 You can also print labels before there are boxes: **Labels** on the page of the boxes, **Labels for boxes to come**. Write on them what
-you like and put them on. Who scans one then adds the box, and its number is filled in.
+you like and put them on. Who scans one then adds the box, and its number is filled in. The labels get the next numbers that are free. If you
+made labels that you do not use, **Count on from the boxes** gives their numbers out again.
 
 Labels have the address of your HOME in them. The page says which, and a phone has to find it.
 

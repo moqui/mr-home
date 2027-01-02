@@ -646,9 +646,11 @@ differ, and neither corrects the other.
 - **Labels** (`next`): QR labels for things and boxes, in sizes for ordinary label sheets, holding the HOME link. BOSS's
   asset tags hold BOSS's link, so HOME has its own (`HA-LABELS`). A label has the name, the number and the code, and nothing
   private. Its link names the household, the record and a mark of the household, so that a label of another server that has
-  the same ids is not taken for one of here. A label of another household, of something that is gone and of nothing is one answer.
+  the same ids is not taken for one of here. A label of another household, of a record that was deleted and of nothing is one answer;
+  that of a thing that was sold or given away still opens its page, for who may see it.
   A label can be printed first and given to a box later: it has the number of a box to come. Who may change belongings
-  scans it to add that box, or gives the number to a box that is there. The numbers that were printed are not offered for other boxes.
+  scans it to add that box, or gives the number to a box that is there. The numbers of labels are given out when they are
+  asked for, so that two people never get the same, and are not offered for other boxes until somebody sets them back.
 
 ### 6.4 Lending, selling, giving away
 
@@ -1232,7 +1234,7 @@ BOSS's own [Maintenance research](../../mr-boss/plan/research-maintenance.md) co
 | Thing or vehicle history | PDF and CSV | BelongingDetail, VehicleDetail | For a buyer or an insurer. Prices left out unless chosen |
 | Chore week | PDF | Everyone | For the fridge door: names, chores and days, nothing about last week |
 | Chore list, belongings, fuel and readings | CSV | Each list | What the viewer may see |
-| Belongings import | CSV | BelongingImport | Mapping of columns, a look at every row, then create; place and box by name, made only when the person says so. A row that was brought in before, by its number in the old list or by all it says, adds nothing and changes nothing: what somebody put right here since is not undone by an old file. The whole import can be taken back by the rule of *Take back* (§6.3). A plate or a VIN is taken for a thing whose kind is a vehicle, and else the row is left out and says so |
+| Belongings import | CSV | BelongingImport | Mapping of columns, a look at every row, then create; place and box by name, made only when the person says so. A row that was brought in before, by its number in the old list and its name together or by all it says, adds nothing and changes nothing: what somebody put right here since is not undone by an old file. A row of the same name that says something else in one or two places may be the same: it is left out until the person chooses it. A number that another thing has makes no row the same, as two lists may both begin with 1. Each thing is written down as the import's while it is added, so that an import that was interrupted goes on and can be taken back. It is taken back by the rule of *Take back* (§6.3), and what anybody has changed since stays. What is kept of an import is deleted after 7 days. A plate or a VIN is taken for a thing whose kind is a vehicle, and else the row is left out and says so |
 | Vehicle import | CSV | VehicleDetail, `later` | Readings and fuel entries exported from another log |
 | Chores by calendar | CalDAV | Tasks collection, and the layers of §1.3 | §4.4 |
 
