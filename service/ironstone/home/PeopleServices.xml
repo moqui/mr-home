@@ -38,7 +38,8 @@ along with this software (see the LICENSE.md file). If not, see
     <service verb="add" noun="Person" allow-remote="false">
         <description>Add a person to the household as they will sign in (how): none, with no sign-in for now (add#Member); email, by a link that is
             mailed; or link, one the caller hands over (invite#Person). With householdMemberId, a sign-in for somebody who is there
-            without one. The bundle says whether they are a member, a child or a guest.</description>
+            without one, which for a child can also be made here (mantle.party.HouseholdServices.make#SignIn), with a username and a code to hand
+            over. The bundle says whether they are a member, a child or a guest.</description>
         <implements service="ironstone.home.PeopleServices.define#InvitationLink"/>
         <in-parameters>
             <parameter name="householdPartyId" required="true"/>
@@ -47,6 +48,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="lastName"/>
             <parameter name="householdBundleId"/>
             <parameter name="how" required="true"/>
+            <parameter name="username"/>
             <parameter name="emailAddress"/>
             <parameter name="message"/>
             <parameter name="thingKeyList" type="List"><description>What a guest is invited to, by the keys of find#InvitationThings</description></parameter>
@@ -54,7 +56,10 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="untilDay"><description>The last day of a guest, yyyy-MM-dd</description></parameter>
             <parameter name="operationKey"/>
         </in-parameters>
-        <out-parameters><parameter name="householdMemberId"/></out-parameters>
+        <out-parameters>
+            <parameter name="householdMemberId"/>
+            <parameter name="code" type="Map"><description>{username, signInCode, expireDate} of a sign-in made here: to be shown this once</description></parameter>
+        </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').addPerson(context))</script></actions>
     </service>
     <service verb="renew" noun="Invitation" allow-remote="false">

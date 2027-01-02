@@ -69,12 +69,17 @@ function withLink(out, name, baseUrl) {
     return {householdInvitationId, mailSent: false, link: {name, invitationUrl, expireDate, missedText: missedText(thingList)}}
 }
 // add#Person: how they sign in is none (for now), email (the mail has the link), or link (handed over). With householdMemberId, a sign-in
-// for somebody who is there without one.
+// for somebody who is there without one; of a child also here (made by the caller, with a code to hand over).
 function addPerson(p) {
     const {householdPartyId, householdMemberId, baseUrl} = p
     const how = text(p.how)
-    if (!["none", "email", "link"].includes(how)) denied("SIGN_IN_REQUIRED", "Say how they will sign in")
     const place = text(householdMemberId) ? household.memberRow(householdPartyId, householdMemberId) : null
+    if (!["none", "email", "link"].concat(place ? "here" : []).includes(how)) denied("SIGN_IN_REQUIRED", "Say how they will sign in")
+    if (how === "here") {
+        const {username} = p
+        if (!text(username)) denied("USERNAME_REQUIRED", "Choose a username")
+        return {householdMemberId, code: call(HOUSEHOLDS + "make#SignIn", {organizationPartyId: householdPartyId, householdMemberId, username})}
+    }
     const bundle = lib.one("mantle.party.HouseholdBundle", {
         householdBundleId: text(place?.householdBundleId || p.householdBundleId) || "_NA_"
     })

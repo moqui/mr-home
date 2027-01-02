@@ -76,9 +76,14 @@ along with this software (see the LICENSE.md file). If not, see
         <actions>
             <script>try { baseUrl = ec.web.getWebappRootUrl() || null } catch (err) { baseUrl = null }</script>
             <service-call name="ironstone.home.PeopleServices.add#Person" out-map="added" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId,
-                    how:how, emailAddress:emailAddress, baseUrl:baseUrl}"/>
-            <if condition="!ec.message.hasError()"><script>ec.resource.script('component://mr-home/template/Shown.js').keepLink(added.householdInvitationId, added.link)</script></if>
+                    how:how, emailAddress:emailAddress, username:username, baseUrl:baseUrl}"/>
+            <if condition="!ec.message.hasError()"><script>
+                const shown = ec.resource.script('component://mr-home/template/Shown.js')
+                if (added.code) shown.keepCode(householdMemberId, added.code)
+                else shown.keepLink(added.householdInvitationId, added.link)
+            </script></if>
         </actions>
+        <conditional-response url="."><condition><expression>how === 'here'</expression></condition></conditional-response>
         <default-response url="//Household/Invitations"/><error-response url="."/>
     </transition>
     <transition name="makeCode" method="post">
@@ -137,6 +142,8 @@ along with this software (see the LICENSE.md file). If not, see
             // and a child's own things in Media, once the app is there for them
             childMedia = isChild && appList.some(row => row.appKey === 'Media' && (row.on || !person.isSelf))
             howOptions = [{key: 'link', text: ec.l10n.localize('By a link you hand over')}].concat(canMail && !isChild ? [{key: 'email', text: ec.l10n.localize('By email')}] : [])
+                .concat(isChild && person.organizes ? [{key: 'here', text: ec.l10n.localize('Here, with a code you hand over')}] : [])
+            makesHere = howOptions.some(({key}) => key === 'here')
             // where a child is a guest, for who organizes the household
             awayRows = Array.from(person?.awayList || [])
             showsAccess = !!person && (person.isSelf || person.organizes)
@@ -183,13 +190,16 @@ along with this software (see the LICENSE.md file). If not, see
                         <link url="../List" text="People" icon="sym_o_group" link-type="anchor-button"/>
                         <container-dialog id="SignInDialog" button-text="Give them a sign-in" icon="sym_o_key" title="A sign-in for ${person.name}" width="480" condition="person.canGiveSignIn">
                             <label type="p" text="They get a link that works once and make their own account with it."/>
+                            <label type="p" condition="makesHere" text="Or you choose a username here and get a code. With it they choose their own password."/>
                             <form-single name="GiveSignIn" transition="giveSignIn" recent-auth="true">
                                 <field name="householdMemberId" from="person.householdMemberId"><default-field><hidden/></default-field></field>
                                 <field name="how" from="canMail &amp;&amp; !isChild ? 'email' : 'link'"><default-field title="How">
                                     <radio><list-options list="howOptions" key="${key}" text="${text}"/></radio></default-field></field>
                                 <field name="emailAddress"><conditional-field condition="canMail &amp;&amp; !isChild" title="Email address, for the mail"><text-line size="40" input-type="email"/></conditional-field>
                                     <default-field><ignored/></default-field></field>
-                                <field name="submitButton"><default-field title="Make the link"><submit/></default-field></field>
+                                <field name="username"><conditional-field condition="makesHere" title="Username, when you make it here"><text-line size="30"/></conditional-field>
+                                    <default-field><ignored/></default-field></field>
+                                <field name="submitButton"><default-field title="${makesHere ? 'Continue' : 'Make the link'}"><submit/></default-field></field>
                             </form-single>
                         </container-dialog>
                         <container-dialog id="RenameDialog" button-text="Change their name" icon="sym_o_edit" title="The name of ${person.name}" width="480" condition="person.names">

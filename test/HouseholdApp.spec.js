@@ -201,12 +201,19 @@ feature("a child's sign-in code is shown on that child's page alone, once", {
                 const page = of => String(go("/People/MemberDetail.tui", {householdMemberId: of}).output)
                 const shows = of => page(of).includes("Sign-in code for")
                 const mia = page(other)
-                return {made, mia, other: mia.includes("Sign-in code for"), own: shows(householdMemberId), again: shows(householdMemberId)}
+                // Mia, who has no sign-in, gets one here
+                const given = go("/People/MemberDetail/giveSignIn", {householdMemberId: other, how: "here", username: id("MIA")}, "post").errorMessages.join()
+                const first = page(other)
+                return {made, mia, given, first: [first.includes("Sign-in code for"), first.includes(id("MIA"))], firstAgain: shows(other), other: mia.includes("Sign-in code for"), own: shows(householdMemberId), again: shows(householdMemberId)}
             })
         })
     },
     then(it) {
         it.made == ""
+        it.mia.includes("Here, with a code you hand over") == true
+        it.given == ""
+        it.first.join() == "true,true"
+        it.firstAgain == false
         it.other == false
         it.own == true
         it.again == false
