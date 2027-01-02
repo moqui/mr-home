@@ -242,8 +242,9 @@ One screen for writing, pasting and reviewing an import. The person can save wit
   a short reason ("hot oil").
 - **Forms:** `new` fields: name (required), ingredients text, steps text, servings (from the settings), prepare minutes,
   cook minutes, tags, source kind (ours, a person, a book, a web page), source name, source link, notes, audience
-  (household), measures (from the settings), good for children to cook (blank), picture. A new tag is seen by the
-  household also when the recipe is not, and the form says so.
+  (household), measures (from the settings), good for children to cook (blank), picture. A new tag is the
+  household's where the recipe is for the household. Else it is the writer's own: only who finds the recipe reads its
+  name. The form says which, and has a box that makes it the household's (§8.2, A household's tags).
 - **Actions:** Save (primary, fixed at the bottom on a phone); Discard. A draft is kept on the device while writing.
 - **Review mode** (from ImportRecipe): the same screen with a banner naming the site, the source link filled in, the
   rows to check first. Nothing is stored until Save.
@@ -622,7 +623,7 @@ meals are kept with the title they had. A recipe used by a meal is retired, not 
 | --- | --- |
 | `moqui.basic.Uom`, `UomConversion` | `KitchenMeasure.uomId` points to a unit where one fits, such as `VLIQ_cup`, `WT_g`, `OTH_ea`. The arithmetic does not use `UomConversion` (§8.3) |
 | `mantle.record.RecordContent`, `RecordLinkType` | photos and files of a recipe; needs a registration with a `visibleService` that applies the household and audience |
-| `mantle.record.RecordTagDefinition`, `RecordTag` | recipe tags; the vocabulary already belongs to one organization. `RecordTags.js` asks `SUPPORT_POLICY_EDIT` for a new tag and offers Billing, Shipping and three more of a business to every organization. A household gets a rule of its own there: its members with recipe edit make tags, and it starts with none |
+| `mantle.record.RecordTagDefinition`, `RecordTag` | recipe tags; the vocabulary already belongs to one organization. a household has a rule of its own (below): who may change a recipe makes tags on it, and it starts with none |
 | `mantle.party.Party` | people; the optional contact of a store or a restaurant. A person's food notes, meals and favorites go along when two contacts are merged and when a place without an account gets one (`PartyMerge.js`, `takePlace` in `Household.js`) |
 | `mantle.work.calendar.CalendarProjection` | the Meals calendar layer |
 | `mantle.facility.Facility` | only as an optional link of a pantry place. A household has places without setting up its home in Home & Auto |
@@ -646,6 +647,20 @@ meals are kept with the title they had. A recipe used by a meal is retired, not 
 Avoiding this inside Asset would mean exceptions in each of those rules for one kind of owner. A record of its own has
 none. What is lost: Warehouse's locations, lots and counting screens, which a household kitchen does not need. Someone
 who runs a food business uses BOSS for its stock.
+
+**A household's tags** ([HouseholdTags.js](../../mr-mantle/service/mantle/record/HouseholdTags.js), which Money uses too;
+its head says what an app answers and calls). Nothing of a business's tags reaches a household, nor the other way.
+
+- **A name is words that somebody wrote.** A tag is the household's, in the list of everybody who lives there, or one
+  person's own, in their list alone. A new one is its writer's own unless everybody finds the record, or the writer says
+  that it is for the household. Others read the name of somebody's own tag on a record that they find, and nowhere else.
+- **On a record that everybody finds** there are only the household's tags. One's own that is put there becomes the
+  household's; when the record of somebody else is opened to all, a tag of that name takes the place of one's own there.
+- **Who may.** To put a tag on or take it off: who may change the record. To rename, merge, share or delete: of one's own
+  its owner alone, of the household's who made it, or who holds `HOUSEHOLD_SETTINGS_MANAGE`. A guest has no tags.
+- **Merging and deleting** reach records that one does not find. The page says so always, and never how many. A count
+  has only the records that the person finds.
+- **When somebody leaves** their own tags go with them. The household's stay.
 
 ### 8.3 Measures and adding up
 
