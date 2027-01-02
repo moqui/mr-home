@@ -510,7 +510,7 @@ all there is (§9.3).
 | Ledger reports (`LedgerReportServices`), general ledger screens, `JournalServices` | Whole books | The same: the organization is refused. Money has its own report services over listed accounts |
 | Stored totals `GlAccountOrganization.postedBalance`, `GlAccountOrgTimePeriod` | Sums over every account, written with each posting when the organization's `realTimeGlSummary` is Y, and each hour by the job `recalculate_GlAccountOrgSummaries` | The household template has `realTimeGlSummary` N and the job leaves out household organizations, so no such total is ever stored. Money sums lines when asked (§8.4) |
 | Universal search (`MantleAcctgTrans`) | Transactions of the user's organizations by description | HOME's search knows people, tasks, events and pages alone (`HomeSearch.js`). For a business's the description is neutral, and `financeHidden` in [SearchScope.js](../../mr-mantle/service/mantle/search/SearchScope.js), which asks about payroll alone today, hides a household transaction from everyone. Entries have no search document; Money's list searches the database under the rule |
-| Datasets, Insights and data documents | No ledger dataset exists; a person who may build data documents could name the entities | The entity filters hold there too, and `generic-access="none"` keeps Money's own entities out. `get#OrganizationRowFilter` leaves households out of a business dataset already, also for a system administrator |
+| Datasets, Insights and data documents | No ledger dataset exists; a person who may build data documents could name the entities | The entity filters hold there too, `MANTLE_ACTIVE_ORG` alone with no organization in use as well, since it asks what entities the document reads, and `generic-access="none"` keeps Money's own entities out. `get#OrganizationRowFilter` leaves households out of a business dataset already, also for a system administrator |
 | Budgets | — | A budget counts only accounts that all its readers may see (§6.1) |
 | Statement checking | Candidate lines of the same GL account, reversed ones and reversals included | Money looks for its own candidates among an account's entries (§5.3) and does not call Mantle's. `reconcile#PaymentMethodTrans` compares the ledger account alone, so for a household it also asks that the line's `personalAccountId` is the bank account's (HF-08) |
 | Mantle's bank services, asked with the household's id alone | A list of all its bank accounts with names and balances (`find#BankAccounts`), open lines, rules, and matching over the one ledger account that all its bank accounts share | In a household they answer one payment method that a `PersonalAccount` names, never the organization; those Money does not use refuse a household's method (HF-08) |
@@ -533,11 +533,30 @@ after one of them left too, when both have or ever had a sign-in, or when either
 was ever chosen for an account, in any household. Somebody who was entered twice by mistake, as a child without a sign-in,
 is merged once an organizer has ended one of the two places. Each refusal, that of two places too, says the same to whoever
 runs the server, and to others only that they may not merge the two; none names Money, so the words tell nobody of an
-account. Who left and came back as a new contact is merged, and finds their accounts again. The other way is an invitation to a place that was made for somebody without a sign-in
-([core §4.3](design-core-apps.md)): an organizer chooses who gets the link, whoever accepts it with an account of their
-own takes the place, and the same of that household alone moves to them. A place whose person has a sign-in, a closed one
-too, is taken by nobody, nor by who was in the household at the same time as its person: they need an invitation of their
-own.
+account. Who left and came back as a new contact is merged, and finds their accounts again.
+
+**A place, and a sign-in, for somebody who is there.** An invitation to the place of somebody without a sign-in
+([core §4.3](design-core-apps.md#43-addperson-and-joinhousehold)) goes to whoever has its link, so none is made for a person who has
+or ever had a sign-in, one that was moved or deleted too, or who owns an account or a category of Money or was ever chosen for an
+account, in any household: the rule of the merge. It is asked as the invitation is made, and again each time its link is shown, read or
+accepted, so one that waited while an account came is over. The refusal says to invite them as a new person, and for a child that an
+organizer can make the sign-in; it names no Money. So whoever takes a place, with an account of their own or a new one, gets no account
+of Money by it. Of the entries of that household, those that were for that person or paid to them name who took the place.
+
+A young child whose account an adult owns and shares gets a sign-in of their own by an organizer, who makes it on the child's page for
+that same person, with a username and a code to hand over ([core §4.4](design-core-apps.md#44-sign-in-help-for-a-child)), and no link.
+The child then sees what was shared with them, and the account stays the adult's until it is handed over. That way is closed for a
+child who ever had a sign-in, who owns an account or a category, or who was chosen for an account of another household: whoever makes a
+sign-in, or a code later, could use it first. An organizer who makes the sign-in of a child, or helps with it later, could do so too, and then see what was
+shared with the child here: the child is told who made the code that was used, and cannot sign in with a password that somebody else
+chose.
+
+What is left is only for who runs the server, or administers its accounts (`ADMIN_IDENTITY_MANAGE`), and no filter stops them: to give
+a user account another person (`update#UserAccount`, Tools, an import of data), to make a user account for a person who has none
+(`create#PartyUserAccount` and its REST path, a staff account, an invitation of staff for a person who is known already), to change the
+address of an account and mail it a new password, or to map a field of a directory onto the person of an account. Whoever signs in with it
+then is that person, and sees their private accounts. The account's audit log names who moved it. An ordinary directory sign-in, a
+registration and a customer account are of a new person or of the account that is there already, and there is no SCIM.
 
 ### 4.5 Changing who sees an account
 

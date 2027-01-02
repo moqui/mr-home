@@ -631,7 +631,7 @@ Kitchen, Money, Home Lab and Household. Sam chooses the password." Step two depe
 
 | How | For | What happens |
 | --- | --- | --- |
-| No sign-in for now | Any member or child | A person and a member row. "Give them a sign-in" is on their page later |
+| No sign-in for now | Any member or child | A person and a member row. "Give them a sign-in" is on their page later, for a child also without a link ([§4.4](#44-sign-in-help-for-a-child)) |
 | By email | Adults and guests | The mail has the link |
 | By a link or code you hand over | Anyone, also with no email | The link and its QR code are shown to who invites. They work once and end in 7 days, 1 day for a child. A new one ends the one before |
 | Someone who already has an account here | Anyone | The same link; they sign in and accept. The organizer is never told whether an email address has an account |
@@ -657,7 +657,9 @@ there is over when they become another kind of person, start from another bundle
 before anything is accepted. Then: sign in with an existing account, or make one (username, password, and an email
 address where the link was not mailed to one; it is optional, with a line for adults on what it is for). The name is the one of the invitation. Both ways are always
 there, so the page does not say whether somebody has an account. An existing account keeps its own person and takes the place that was made for
-them, unless its person was in the household at the same time as the person of the place: then they are asked to get an invitation of their own. A child sees, with "Only you know this password. If you
+them, unless its person was in the household at the same time as the person of the place: then they are asked to get an invitation of their own.
+No link is made for the place of a person who ever had a sign-in or has to do with the household's money, and one that waits is over then
+([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)): they are invited as a new person, or an organizer makes a child's sign-in. A child sees, with "Only you know this password. If you
 forget it, an organizer of this household can help you make a new one."
 
 **A child who already has an account in another household.** The child signs in at the link first, since only then does
@@ -678,7 +680,12 @@ without one, so a child without email has no way back today.
   time. It can be handed to another household of the child when both agree, and passes to one when the child leaves the
   household that kept it or is a child there no more. With no other what was allowed to the account goes off (§4.7). The household that has it offers it to the others, the organizers there are told, and one of them agrees within
   seven days (`HouseholdServices.hand#SignInHelp`, `accept#SignInHelp`), each with a recent sign-in.
-- It is kept only for an account this household's invitation made, never for an existing one that accepts, and there is
+- **The first sign-in of a child who is there without one** can be made here, with no link: an organizer with a recent sign-in chooses
+  a username on the child's page (`HouseholdServices.make#SignIn`), an account with no password is made for that same person, and the
+  code of this section is shown, with which the child chooses a password. The account has what waited for the child, and this household
+  keeps the sign-in. It is refused, without saying why, where a code would be, and for a child who ever had a sign-in, owns an account of
+  the household's money or was chosen for one in another household.
+- It is kept only for an account this household made or its invitation did, never for an existing one that accepts, and there is
   no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
   other than a household's audience group and the groups of `mantle@household-account-groups` (none as Mantle ships; HOME's
   `MoquiConf.xml` names its own), one with access the organizer lacks (`heldBeyond`), one related to or owned by an
