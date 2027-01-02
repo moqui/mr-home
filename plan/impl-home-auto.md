@@ -110,7 +110,7 @@ With AP22 the slices A to E of §14 are complete: what the design calls the firs
 | AP24 | CarePlansFind, CarePlanDetail; Care in the menu; care that is due in Today; the paused job on Home Lab's readiness list; the days before care in Settings. Papers of a vehicle whose driver may not edit it, as a child with a moped: who may renew them is told on Today too, under "Anyone can do these" and not on the badge (the user's, January 2, 2027) | built, reviewed twice: `CarePages.js`, `HomeAndAuto/Care`, `make#CareWork`, `take#Care`. The job stays paused, as businesses share it: Today asks the plans, and *I'll do it* makes the work; Home Lab says so once a household has a plan. A plan opens by `page.carePlan`, the list by `page.care`. HomeSearch finds no plans. Not in a full run |
 | AP25 | The rest of `HA-VALUE` with InsuranceList as PDF and CSV; `HA-LOAN` with Loans, and things to return in Today | |
 | AP26 | `HA-LABELS` with BelongingLabels; `HA-IMPORT` with BelongingImport |built, reviewed twice: `BelongingLabels.js`, `BelongingImport.js` with `BelongingImportFile.js`, `BelongingImportMatch.js` and `BelongingImportRun.js`, the records `BelongingImport` and `BelongingImportThing`, the daily job `clean_BelongingImports` (7 days). For AP25: a value of another currency than the household's stays as the list has it. The terminal's last button of a wizard gets no focus, here and in AddPerson (`moqui-tui`). No label sheet was printed yet. Not in a full run |
-| AP27 | Everyone as a week grid and the chore week as PDF; turns that change each week or month; repairs as a board; the history of a thing or vehicle as PDF and CSV | |
+| AP27 | Everyone as a week grid and the chore week as PDF; turns that change each week or month; repairs as a board; the history of a thing or vehicle as PDF and CSV | built and reviewed: `ChoreWeek.js`, `RepairBoard.js`, `BelongingPaper.js`, `PdfPages.js`. `find#ChoreDays` gives the days ahead with whose turn. Who has the open time as turns begin to last longer has the rest of it. Not in a full run |
 | AP28 | Wrap-up: the terminal twins checked, words in mr-l10n (Spanish, Chinese), [the attack surface document](../docs/security/Attack-Surface-Apps-HOME.md) and `docs/security/Attack-Surface-Data.md` of mr-moqui, README and release notes, `plans/Testing-Needed.md` for a phone, the full run | |
 
 ### Stage 7: the calendar, with PP5 of Projects
@@ -438,6 +438,9 @@ seen in a run. The design is corrected in each.
 | FA105 | Somebody's work is on their Today | Care that was taken before its day was in no group until then | There with its day, and on the badge (AP24) |
 | FA106 | A failure leaves the rest of Today | One of care took the repairs with it | Each source by itself (AP24) |
 | FA107 | A refusal stands at its field | No form of Home & Auto names the field of its refusals, and the message is at the top | Open for all of its forms together (AP28 looks at it) |
+| FA108 | The household says when its week starts | No such setting; the design went by the language | `HouseholdProfile.weekStartDay`: Monday, Saturday or Sunday, empty is Monday (AP27). Kitchen's design still says the language |
+| FA109 | The board takes a card to any column | The framework's board opens no form after a drop | Waiting and Done by *Move* on the card (AP27) |
+| FA110 | A guest sees their own chores | Who was given one time of a chore had all its later days, with who does them | Later days for who sees all chores or is on the chore (AP27) |
 
 ## 6. Later
 
