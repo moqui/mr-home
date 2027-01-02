@@ -315,7 +315,8 @@ while it is To do and whose turn it is still has it.
 A turn changes each time, each week or each month (`turnPeriodEnumId`). A week or month is the turn of who had its first
 occurrence, for as long as they are on the chore, and the next one with an occurrence is the next person's: a week without
 any is nobody's turn. An occurrence belongs to the week of the day that the schedule gave it, also when it is moved or done
-later. Who is away is passed over, and who stands in for the rest of a week still has their own. The day that a week starts on is the household's
+later. Who is away is passed over, and who stands in for the rest of a week still has their own. When a turn is changed from each time to each week or month in the middle of one
+(`turnPeriodDate`), whose turn the open occurrence is has the rest of it, and not who had its first. The day that a week starts on is the household's
 (`HouseholdProfile.weekStartDay`, Monday where it is empty). A chore with no date has no week, so its turn changes each time.
 
 **Two people at once.** The occurrence is locked while it closes. The second person is told "Noah did this" and gets no
@@ -481,7 +482,7 @@ others see the name on a chore that has one and can keep it.
 
 | Line | Contents |
 | --- | --- |
-| **Layout** | Board. First as a list grouped by day, this week, where what is to do is there once for each chore, with its next day, also one that comes again before the week ends; then (`as=grid`, built) as a grid of people by days, this week or the next, scrolling sideways on a phone, where the days that are over are left out. The grid has each day of a chore with whose turn it is if all before it is done on its day (`find#ChoreDays`), and only the next day of one that goes by when it was last done. What was done is a row of its own, not in the row of a person |
+| **Layout** | Board. First as a list grouped by day, this week, where what is to do is there once for each chore, with its next day, also one that comes again before the week ends; then (`as=grid`, built) as a grid of people by days, this week or the next, scrolling sideways on a phone, where the days that are over are left out. The grid has each day of a chore with whose turn it is if all before it is done on its day (`find#ChoreDays`; who was given one occurrence of a chore that they are not on, and has no `CHORE_VIEW`, has that one alone), and only the next day of one that goes by when it was last done. What was done is a row of its own, not in the row of a person |
 | **Sections and tabs** | Filter by person, by place (the places named on these chores), by state. By person it shows what is to do, and not what was done. *Anyone* is its own group; what waits from before the week comes first, and what was done stands on the day it was done. A chore in another time zone than the household's has the days of its own, and is on the nearest day of this week. Where there are more than the page takes at once (500), it says so |
 | **Forms** | `WeekChores`, list: name, due, whose turn, state, who did it; service `find#ChoreOccurrences` (proposed) |
 | **Actions** | Row: Done or I did it, I'll do it. With `CHORE_EDIT`: give it to someone else (`give#ChoreOccurrence`, this time alone), move, skip |
@@ -972,7 +973,7 @@ shut-off notes and emergency contacts.
 | **Layout** | RepairsFind: one list of open reports and repairs, newest first, Now ones at the top. RepairDetail: detail with the state as a chip, Chatter as a tab, with its notes alone and in the words of a home (`MountPolicy.js`). On a phone the state is under the name in a list. A list that looks through 5,000 of them says that there are older ones |
 | **Sections and tabs** | RepairDetail: *What's wrong* with the first four photos, small, and a link to the others under *Files*; *Who and when*; *To buy*; *Money* (what is linked); *Files*; *Messages*; *History* |
 | **Actions** | RepairDetail has one solid button, the next step of who has it (Start, Go on, Done), or of anybody who may while nobody has it (I'll do it, else Give it to someone). Who has it finds Done beside Start. All else is under *More*: wait for something, give to someone or a contractor, drop, and, for who may act for somebody else, their steps and taking it over. To come: record spending, make this a project |
-| **Views** | RepairsFind: a list, and a board by state (built: `Repairs/Board`, RepairsBoard), To do, Working on it, Waiting and Done of the last thirty days. A card that is dragged is one press of the page: it starts, goes on, or goes back to where it waited from. What the page asks for is asked by *Move* on the card (`RepairMove`), which has every step for a keyboard and a phone; a card that is put there without it goes back and says so. To give it to somebody and to drop it are on the page |
+| **Views** | RepairsFind: a list, and a board by state (built: `Repairs/Board`, RepairsBoard), To do, Working on it, Waiting and Done of the last thirty days, each with its first cards (60, and 20 of Done) and how many more the list has. A card that is dragged is one press of the page: it starts, goes on, or goes back to where it waited from. What the page asks for is asked by *Move* on the card (`RepairMove`), which has every step for a keyboard and a phone; a card that is put there without it goes back and says so. To give it to somebody and to drop it are on the page |
 | **In Today** | A repair or care that the person has is there with its next step: Start, Go on, and Done beside Start. Planned for today or an earlier day, due, or Now: it is under Today or From earlier and counts on the badge. With no day, or while it waits for something: it is under *Also yours* and does not count. Planned for a later day: it is not there, but for care that they took before its day. A planned day that passed is no due date, so only one that is due is late. What nobody has has *I'll do it*. Done asks how a repair went, and what a meter reads, so it opens the page with that dialog; of other care the press is enough. The address has the revision that the day was read with, as that of *Give it to someone* under Needs someone has: where the repair is another by then, the page opens without the dialog and says who has it now. There is no Undo: what was done and taken is changed on the page. *Not today* puts one off for that person alone, but a report that nobody took |
 | **States** | Until taken the page reads a `Request`; afterwards the work order, at the same address. A person with only `MAINTENANCE_ASSIGNED_VIEW` sees the repairs given to them |
 | **Devices** | Phone |
@@ -1060,6 +1061,7 @@ are audit logged on update.
 | `timeZone` | Empty for the household's |
 | `assignmentEnumId` | One person, turns, anyone |
 | `turnPeriodEnumId` | With turns: each time, each week, each month (type `ChoreTurnPeriod`). Empty is each time |
+| `turnPeriodDate` | When that was changed last: what was closed before it is of no week and no month |
 | `passedEnumId` | It stays, or it moves on |
 | `helpNote` | "An adult helps with the oven" |
 | `lookRequired`, `lookReason`, `lookPartyId` | Y needs a reason. Empty party: anyone with `CHORE_ACCEPT` |

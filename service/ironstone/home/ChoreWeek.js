@@ -81,7 +81,12 @@ function week({householdPartyId, who, place, week: asked}) {
         hasFilters: isFiltered || filters.who.length > 1 || filters.place.length > 0,
         filterText: [filters.who.find(({key}) => key === whoKey)?.text, placeKey].filter(Boolean).join(", "),
         // what comes some time after it was last done, and may come again before the week is over
-        hasUnknown: times.some(({scheduleEnumId, day}) => scheduleEnumId === "ChsAfterDone" && day),
+        hasUnknown: times.some(
+            ({scheduleEnumId, day, personList, isForAnyone}) =>
+                scheduleEnumId === "ChsAfterDone" &&
+                day &&
+                (!whoKey || (isForAnyone ? [{partyId: ANYONE}] : Array.from(personList)).some(({partyId}) => partyId === whoKey))
+        ),
         titleText: spanText(first, last, today)
     }
 }
@@ -156,6 +161,33 @@ const byDay = ({days, rows, doneRow}) =>
         .filter(({lines}) => lines.length)
 
 // ===== the PDF =====
+// About as many lines of a cell as a page has room for with its head, and as many letters as a line of it has, where a Chinese one is as wide as two
+const PAPER_LINES = 24
+const PAPER_LETTERS = 15
+const linesOf = ({name, time}) =>
+    Math.ceil(
+        Array.from(name + (time ? " " + time : "")).reduce((sum, letter) => sum + (letter > "\u2e7f" ? 2 : 1), 0) / PAPER_LETTERS
+    )
+// The cells of somebody in as many rows as they need, each with their name, as a row stays whole on a page
+function rowsOf({name, cells}) {
+    const parts = cells.map(lines => {
+        const cut = [[]]
+        let count = 0
+        for (const line of lines) {
+            if (count && count + linesOf(line) > PAPER_LINES) {
+                cut.push([])
+                count = 0
+            }
+            cut[cut.length - 1].push(line)
+            count += linesOf(line)
+        }
+        return cut
+    })
+    return Array.from({length: Math.max(...parts.map(cut => cut.length))}, (_, at) => ({
+        name,
+        cells: parts.map(cut => cut[at] || [])
+    }))
+}
 // Black on white, on its side: the days that are not over, with names, chores and times, and nothing of what is late or was done
 function paper(asked) {
     const {householdPartyId} = asked
@@ -183,17 +215,21 @@ th span{display:block;font-weight:normal}
 td div+div{margin-top:1.2mm}
 i{font-style:normal;white-space:nowrap}`,
             body: `<h1>${html(title)}</h1>${page.filterText ? `<p>${html(page.filterText)}</p>` : ""}${
+                page.isCut ? `<p>${html(L("Not all chores are here: there are too many for one week of paper."))}</p>` : ""
+            }${
                 page.rows.length
                     ? `<table><colgroup><col style="width:13%">${shown.map(() => `<col style="width:${width.toFixed(2)}%">`).join("")}</colgroup><thead><tr><th></th>${shown
                           .map(day => `<th>${html(day.name)}<span>${html(day.date)}</span></th>`)
                           .join("")}</tr></thead><tbody>${page.rows
+                          .map(row => ({...row, cells: row.cells.map((cell, at) => (page.days[at].isOver ? [] : cell))}))
+                          .flatMap(rowsOf)
                           .map(
                               row =>
                                   `<tr><th>${html(row.name)}</th>${shown.map(({at}) => `<td>${row.cells[at].map(line).join("")}</td>`).join("")}</tr>`
                           )
                           .join("")}</tbody></table>`
                     : `<p>${html(L("Nothing to do this week."))}</p>`
-            }`
+            }${page.hasUnknown ? `<p>${html(L("A chore that comes some time after it was last done is here for its next day alone."))}</p>` : ""}`
         })
     }
 }
@@ -203,4 +239,4 @@ function sendPdf(asked) {
     if (ec.message.hasError()) return print.refused()
     print.sendPdf(page, {title, fileName, noPdf: "This server makes no PDF now."})
 }
-;({week, table, byDay, paper, sendPdf, daysOf})
+;({week, table, byDay, paper, rowsOf, sendPdf, daysOf})

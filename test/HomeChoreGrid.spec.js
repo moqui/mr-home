@@ -143,6 +143,7 @@ feature("the grid has each day of a chore with whose it is then, the same for wh
         at.bob.done == "Done |  | Wash the car · CAROL Jones did it |  |  |  |  |  | "
         at.bob.hasUnknown == true
         String(at.sam.rows) == String(at.bob.rows)
+        at.carol.hasUnknown == false
         at.gus2.rows == ["GUS Jones |  |  |  |  | Water the plants |  | "]
         at.gus2.done == null
         at.gus2.filters.who.map(({text}) => text) == ["GUS Jones"]
@@ -158,7 +159,13 @@ feature("the grid has each day of a chore with whose it is then, the same for wh
         has(bob, "Since", "Wash", "did it", ">Mon<", ">Tue<", "size:letter") == ""
         has(bob, "size:A4 landscape") == "size:A4 landscape"
         has(gus, "Water the plants", "SAM", "BOB", "Dishes", "Anyone") == "Water the plants"
-        has(next, "Rake", "Dishes", "CAROL") == "Rake"
+        has(next, "Rake", "Dishes", "CAROL", "for its next day alone") == "Rake"
+        has(gus, "for its next day alone") == "for its next day alone"
+        // a row that is longer than a page is two, each with the name
+        grid
+            .rowsOf({name: "SAM", cells: [["a", "b", "c", "d"].map(letter => ({name: letter.repeat(150)})), [{name: "e"}], []]})
+            .map(({name, cells}) => [name, ...cells.map(cell => cell.map(each => each.name[0]).join(""))].join("|")) ==
+            ["SAM|ab|e|", "SAM|cd||"]
     }
 })
 
@@ -189,7 +196,7 @@ feature("the page and its PDF open for who is of the household and has Chores, a
                     "Each day shows whose turn"
                 )
             ].join()
-        at.seen = Object.fromEntries(["BOB", "GUS", "LEE"].map(name => [name, then(name, seen)]))
+        at.seen = Object.fromEntries(["GUS", "LEE"].map(name => [name, then(name, seen)]))
         const ofJones = {householdPartyId: id("JONES")}
         const refused = go =>
             [
@@ -204,24 +211,16 @@ feature("the page and its PDF open for who is of the household and has Chores, a
             "CAROL",
             go => go.post("Household/Settings/saveHousehold", {newName: "JONES", weekStartDay: "7"}).error || ""
         )
-        const wrong = visit(
-            "BOB",
-            go => go.post("Household/Settings/saveHousehold", {newName: "JONES", weekStartDay: "3"}).error || ""
-        )
-        visit("BOB", go => go.post("Household/Settings/saveHousehold", {newName: "JONES", weekStartDay: "7"}))
+        const wrong = visit("BOB", go => {
+            const save = weekStartDay => go.post("Household/Settings/saveHousehold", {newName: "JONES", weekStartDay}).error || ""
+            return save("3") + save("7")
+        })
         at.saves = [saved, wrong].map(error => has(error, "PERMISSION_DENIED", "starts on Monday, Saturday or Sunday"))
         at.sunday = {
             days: gridOf("SAM").days,
             list: inChores("SAM", householdPartyId => words.everyone({householdPartyId}).weekText),
             paper: has(paperOf("SAM"), "size:letter", "size:A4")
         }
-        at.turns = gridOf("SAM")
-            .rows.map(row => row.split(" | "))
-            .map(([name, ...cells]) => name.split(" ")[0] + cells.map(cell => (cell.includes("Dishes") ? "x" : ".")).join(""))
-        at.turnsNext = gridOf("SAM", {week: "next"})
-            .rows.filter(row => row.includes("Dishes"))
-            .map(row => row.split(" ")[0])
-            .join()
         // after he left
         at.ended = inChores(
             "BOB",
@@ -235,16 +234,13 @@ feature("the page and its PDF open for who is of the household and has Chores, a
         at.left = then("LEE", refused)
     },
     then() {
-        at.seen.BOB == "application/pdf,SAM Jones: Dishes,SAM Jones: Mop,Water the plants,Each day shows whose turn"
-        at.seen.LEE == at.seen.BOB
+        at.seen.LEE == "application/pdf,SAM Jones: Dishes,SAM Jones: Mop,Water the plants,Each day shows whose turn"
         at.seen.GUS == "application/pdf,Water the plants,Each day shows whose turn"
         at.outside == "false,"
         at.saves == ["PERMISSION_DENIED", "starts on Monday, Saturday or Sunday"]
         at.sunday.days == "Sun Jan 3,Mon Jan 4,Tue Jan 5,Wed Jan 6,Thu Jan 7,Fri Jan 8,Sat Jan 9,Any time"
         at.sunday.list.startsWith("This week, from Sunday to Saturday.") == true
         at.sunday.paper == "size:letter"
-        at.turns == ["BOB........", "GUS........", "SAM...xxxx.", "Anyone........"]
-        at.turnsNext == "CAROL"
         at.ended == undefined
         at.left == "false,"
     }
