@@ -450,24 +450,27 @@ Each account has one owner, a member, and one audience. The words on the screen 
 
 | Audience | Who sees the account, its entries, receipts and statements | Who records in it |
 | --- | --- | --- |
-| Only me (the default) | The owner | The owner |
-| People I choose | The owner and the named members, a child included; never a guest (§9.4) | The owner, and each named person marked "can record" |
-| Household money | The owner and every member who holds `PERSONAL_FINANCE_VIEW` in this household | The owner, and those who hold `PERSONAL_FINANCE_RECORD` when "members can record" is on |
+| Only me (the default) | The owner | The owner, with `PERSONAL_FINANCE_RECORD` or `_OWN` |
+| People I choose | The owner and the named members, a child included; never a guest (§9.4) | The owner, and each named person marked "can record", with `PERSONAL_FINANCE_RECORD` or `_OWN` |
+| Household money | The owner and every adult who holds `PERSONAL_FINANCE_VIEW` in this household | The owner, with `PERSONAL_FINANCE_RECORD` or `_OWN`; when "members can record" is on, every adult who holds `_VIEW` and `_RECORD` |
+
+Whoever holds `PERSONAL_FINANCE_VIEW` alone sees and records nowhere, not in an account of their own either.
 
 The ids are those of the shared audiences ([`HC-AUDIENCE`](design-core-apps.md)). One thing differs on purpose:
 elsewhere "household" means every member, children included. For money it means the adults who hold
-`PERSONAL_FINANCE_VIEW`, so the form says "Everyone who sees household money (2 people)", with their names. A child
-sees an account only when it names them.
+`PERSONAL_FINANCE_VIEW` (a child who was given it sees no more by it), so the form says "Everyone who sees household
+money (2 people)", with their names. A child sees an account only when it names them.
 
 One rule decides every read: **a ledger line, an entry, a bank line, a statement and a file are seen as the personal
-account they belong to is seen.** It lives in one Mantle script, `service/mantle/account/PersonalFinanceScope.js`
-(proposed), which answers the accounts the user may see, of the household in use alone. The people chosen are rows of the
-shared `mantle.party.RecordAudienceParty`, whose permission says whether they can record (`AupEdit`), written by
+account they belong to is seen.** It lives in one Mantle script, `service/mantle/account/PersonalFinanceScope.js`, which
+answers the accounts the user may see, of the household in use alone. The people chosen are rows of the shared
+`mantle.party.RecordAudienceParty`, whose permission says whether they can record (`AupEdit`), written by
 [Audience.js](../../mr-mantle/service/mantle/party/Audience.js), which also ends them when someone leaves. Money's reads
 do not go by `Audience.js`: it counts a child as a member, takes guests, asks no capability and lets an owner who left
-read on. So the script has the rule for accounts, budgets, goals and plans itself. The owner alone changes the audience,
-reopens a checked statement, closes the account and hands it over; importing, sorting and checking are for everyone who
-can record in it. `PERSONAL_FINANCE_MANAGE` does none of that for an account someone else owns.
+read on. So the script has the rule for accounts, budgets, goals and plans itself. Everybody it answers, the owner too,
+lives in the household now and holds VIEW, RECORD or OWN there; who has the app turned off sees none until it is on
+again, their own neither. The owner alone changes the audience, reopens a checked statement, closes the account and hands
+it over; importing, sorting and checking are for everyone who can record in it. `PERSONAL_FINANCE_MANAGE` does none of that for an account someone else owns.
 
 ### 4.3 A move between a private and a shared account
 
@@ -499,7 +502,7 @@ all there is (§9.3).
 
 | Path | What it shows today | What changes |
 | --- | --- | --- |
-| Entity finds and entity REST | `AcctgTrans`, `AcctgTransEntry`, `PaymentMethodTrans`, `StatementImport`, `BankReconciliation` of the member's organizations | The new filter rules of §8.2, in both `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG`. In `MANTLE_PRIVATE_CONTACT`, which holds an administrator (`HC-ADMINVIEW`), no finance record has a row yet: each gets one before the first household row is stored |
+| Entity finds and entity REST | `AcctgTrans`, `AcctgTransEntry`, `PaymentMethodTrans`, `StatementImport`, `BankReconciliation` of the member's organizations | The new filter rules of §8.2, in both `MANTLE_USER_ORG` and `MANTLE_ACTIVE_ORG`. In `MANTLE_PRIVATE_CONTACT`, which holds an administrator (`HC-ADMINVIEW`), no finance record has a row yet: each gets one before the first household row is stored. Money's own entities are found in a household's request alone, by each of the three sets on its own: `MANTLE_ACTIVE_ORG`, which holds nothing else while no organization is in use, holds them then too. No filter reaches Tools' data pages for the ledger: whoever may use those reads `personalAccountId` on each line, and can add up a private account by it (§9.3) |
 | `PaymentMethod` lists (party screens, BOSS pickers) | Every method the household owns, with bank name and balances | A second rule hides the methods of accounts the user may not see |
 | Views that add up ledger lines (`PostedAmountSummary` and the other summaries of the ledger) | Sums over the lines the filters leave | Each view of a filtered record has an alias of the field the filter compares. Without it `MANTLE_PRIVATE_CONTACT` finds nothing, for a business either, and `MANTLE_ACTIVE_ORG`, which allows a missing alias, leaves the view unfiltered. `AcctgTransDebitCreditSummary` adds up both sides of a transaction where no filter reaches, so it leaves out a household's altogether (§8.2) |
 | Entity Watch: news of changes, who has a record open, typing together | News says only that something changed and by whom, and is read again as each viewer. The two others show a name and what is being typed to everyone who has the record open | Money's screens say `viewers="false"`, which turns both off |
@@ -507,12 +510,12 @@ all there is (§9.3).
 | Ledger reports (`LedgerReportServices`), general ledger screens, `JournalServices` | Whole books | The same: the organization is refused. Money has its own report services over listed accounts |
 | Stored totals `GlAccountOrganization.postedBalance`, `GlAccountOrgTimePeriod` | Sums over every account, written with each posting when the organization's `realTimeGlSummary` is Y, and each hour by the job `recalculate_GlAccountOrgSummaries` | The household template has `realTimeGlSummary` N and the job leaves out household organizations, so no such total is ever stored. Money sums lines when asked (§8.4) |
 | Universal search (`MantleAcctgTrans`) | Transactions of the user's organizations by description | HOME's search knows people, tasks, events and pages alone (`HomeSearch.js`). For a business's the description is neutral, and `financeHidden` in [SearchScope.js](../../mr-mantle/service/mantle/search/SearchScope.js), which asks about payroll alone today, hides a household transaction from everyone. Entries have no search document; Money's list searches the database under the rule |
-| Datasets, Insights and data documents | No ledger dataset exists; a person who may build data documents could name the entities | The entity filters hold there too, and `generic-access="none"` keeps Money's own entities out. `get#OrganizationRowFilter` leaves households out of a business dataset already, also for a system administrator |
+| Datasets, Insights and data documents | No ledger dataset exists; a person who may build data documents could name the entities | The entity filters hold there too, `MANTLE_ACTIVE_ORG` alone with no organization in use as well, since it asks what entities the document reads, and `generic-access="none"` keeps Money's own entities out. `get#OrganizationRowFilter` leaves households out of a business dataset already, also for a system administrator |
 | Budgets | — | A budget counts only accounts that all its readers may see (§6.1) |
 | Statement checking | Candidate lines of the same GL account, reversed ones and reversals included | Money looks for its own candidates among an account's entries (§5.3) and does not call Mantle's. `reconcile#PaymentMethodTrans` compares the ledger account alone, so for a household it also asks that the line's `personalAccountId` is the bank account's (HF-08) |
 | Mantle's bank services, asked with the household's id alone | A list of all its bank accounts with names and balances (`find#BankAccounts`), open lines, rules, and matching over the one ledger account that all its bank accounts share | In a household they answer one payment method that a `PersonalAccount` names, never the organization; those Money does not use refuse a household's method (HF-08) |
 | The payment method as a record of its own | `AcctgTrans` and `PaymentMethod` are registered record types, decided by code: who may read the bank could put comments, files, tags and followers on them | `get#RecordLinkInfo` answers no for both when they are a household's, and the rule for rows that name a private record counts a household's as records of Money; a business's stay as they are (HF-23) |
-| Who was chosen for an account (`RecordAudienceParty`) | Rows by organization: every member could find that an account of somebody exists, and whom they chose | Of a record of Money, they are found as the record is |
+| Who was chosen for an account (`RecordAudienceParty`) | Rows by organization: every member could find that an account of somebody exists, and whom they chose | Of a record of Money, they are found as the record is. Tools' data pages show them to who may use those: that an account is there, and who was chosen for it (§9.3) |
 | Files, comments, tags | Rows by organization: a find of `RecordContent` or `RecordTag` gives every member the id of a private entry with its file's name, or its tag | The record type's own check answers as the entry does, and the rows of a record of Money are found only as their record is (HF-23) |
 | Which message or mail is on which record, and who follows it (`CommunicationEventRecord`, `EmailMessageRecord`, `RecordFollower`) | The first two have no rule: a find gives the id of an entry somebody commented on. The third has none for an administrator without an organization | Those of a record of Money are found by who finds the record, in all three sets (§8.2) |
 | History (`moqui.entity.EntityAuditLog`) | Framework rows with the old and the new words, which no entity filter touches and an administrator reads in System | Money's words are not written there: its history is `PersonalChange` (§8.1), read after the entry's own check. The ledger's own rows there name days and amounts |
@@ -520,13 +523,54 @@ all there is (§9.3).
 | Assist and MCP tools | What the user's screens and services answer | Nothing more: they run as the user, and a tool that reads or watches records by entity refuses `generic-access="none"`. Money registers no tool of its own that reads tables, and marks the last digits of an account's number `ai-opt-out` |
 | Notifications and Today | A notice's text is stored, and phones and mail keep copies | Sent to people who see the account at that time. A notice names no payee, amount or account, and the stored ones are removed for somebody who loses access; a copy on a phone or in mail stays and says nothing |
 | Error messages and the server's log | A refused posting names the transaction | Money's services log ids only, never a payee, note or amount. What a check of the books finds is told to the account's owner alone |
-| A contact named as payee | `PartyRemoval.js` counts what refers to a contact somebody deletes, and a merge moves it | A link from an entry blocks nothing and is named to nobody: the entry keeps the text and loses the link |
+| A contact named as payee | `PartyRemoval.js` counts what refers to a contact somebody deletes, and a merge moves it | A link from an entry blocks nothing and is named to nobody: the entry keeps the text and loses the link. A merge moves the link, as below |
+
+**Two contacts that are one person.** Whoever may merge two parties (`merge#Parties`), and nobody through Money, makes what
+was the merged one's the kept one's: the accounts and categories they own, and the entries that name them as the person
+it was for or as the payee. Each is a change of that record, with a raised `revision` and a row of `PersonalChange`. So
+that no merge gives one person's account to another, two who were ever in one household at the same time are not merged,
+after one of them left too, when both have or ever had a sign-in, or when either owns an account or a category of Money or
+was ever chosen for an account, in any household. Somebody who was entered twice by mistake, as a child without a sign-in,
+is merged once an organizer has ended one of the two places. Each refusal, that of two places too, says the same to whoever
+runs the server, and to others only that they may not merge the two; none names Money, so the words tell nobody of an
+account. Who left and came back as a new contact is merged, and finds their accounts again.
+
+**A place, and a sign-in, for somebody who is there.** An invitation to the place of somebody without a sign-in
+([core §4.3](design-core-apps.md#43-addperson-and-joinhousehold)) goes to whoever has its link, so none is made for a person who has
+or ever had a sign-in, one that was moved or deleted too, or who owns an account or a category of Money or was ever chosen for an
+account, in any household: the rule of the merge. It is asked as the invitation is made, and again each time its link is shown, read or
+accepted, so one that waited while an account came is over. The refusal says to invite them as a new person, and for a child that an
+organizer can make the sign-in; it names no Money. So whoever takes a place, with an account of their own or a new one, gets no account
+of Money by it. Of the entries of that household, those that were for that person or paid to them name who took the place.
+
+A young child whose account an adult owns and shares gets a sign-in of their own by an organizer, who makes it on the child's page for
+that same person, with a username and a code to hand over ([core §4.4](design-core-apps.md#44-sign-in-help-for-a-child)), and no link.
+The child then sees what was shared with them, and the account stays the adult's until it is handed over. That way is closed for a
+child who ever had a sign-in, or who owns an account or a category: whoever makes a sign-in could use it first. It is for who was here as a
+child alone: who was ever a member of a household, or a guest of this one, is an adult whom somebody made a child, and gets none. HOME makes
+nobody a child who is there as something else.
+
+**An organizer who helps a child with their sign-in could look into what is the child's or was shared with them**, their own accounts
+here too, by using the code before the child does. That is so for the first sign-in and for each code for a forgotten password, and it is left so,
+since a parent must be able to help. The child is told who made a code, as it is made and once it is used, and cannot sign in with a
+password that somebody else chose. No code is made, and no first sign-in, for a child who owns an account in another household or was ever
+chosen for one there: that household's money is not for this one's organizers.
+
+What is left is only for who runs the server, or administers its accounts (`ADMIN_IDENTITY_MANAGE`), and no filter stops them: to give
+a user account another person (`update#UserAccount`, Tools, an import of data), to make a user account for a person who has none
+(`create#PartyUserAccount` and its REST path, a staff account, an invitation of staff for a person who is known already), to change the
+address of an account and mail it a new password, or to map a field of a directory onto the person of an account. Whoever signs in with it
+then is that person, and sees their private accounts. The account's audit log names who moved it. An ordinary directory sign-in, a
+registration and a customer account are of a new person or of the account that is there already, and there is no SCIM.
 
 ### 4.5 Changing who sees an account
 
 **To more people.** The dialog shows what they will gain: "Two people will see this account, its 214 entries since
 January 4, 2025, and their notes and receipts." There is no "from today" setting: a balance explained by entries one
 cannot see would only raise questions. The alternative offered is to start a new account and move the balance.
+
+**To a child.** Where an adult chooses a child for an account, the dialog says: "An organizer who helps ${name} with their sign-in could see
+this account too." The same is said as an account is handed over to a child (§4.4).
 
 **To fewer people.** The dialog lists what the change undoes for them: the budgets that count the account, goals
 inside it, planned items. The account leaves every shared budget, for all its months (§6.1), and its goals must be
@@ -1088,18 +1132,30 @@ Used as they are: `mantle.ledger.config.PartyAcctgPreference`, `mantle.ledger.ac
 `mantle.account.method.PaymentMethod`, `BankAccount`, `PaymentMethodTrans`, `StatementImport`, `BankReconciliation`
 and `BankReconciliationLine`, `mantle.record.RecordContent`, `RecordTag` and `RecordTagDefinition`.
 
-Extended (proposed): `mantle.ledger.transaction.AcctgTrans` gains `personalEntryId`, and
-`mantle.ledger.transaction.AcctgTransEntry` gains `personalAccountId`, both create-only, plus a transaction type
-"Household entry".
+Extended: `mantle.ledger.transaction.AcctgTrans` has `personalEntryId`, and `mantle.ledger.transaction.AcctgTransEntry`
+has `personalAccountId`, both create-only and no foreign keys. A rule (mr-mantle `entity/PersonalFinance.eecas.xml`)
+refuses one that names a record of another organization, and, with authorization on, one that the writer does not record
+in, in the words for one that is not there unless they see it; and it refuses to give a transaction that has one to
+another organization. Money's services ask first and do not rely on it. The transaction
+type "Household entry" (`AttHouseholdEntry`) is of a type of its own, `HomeAcctgTransType`, so that no business's list
+of transaction types offers it.
 
-New in `mantle.account.personal`. Each has `organizationPartyId` (the household), create-only.
+New in `mantle.account.personal`. Each has `organizationPartyId` (the household), create-only, but for the lines and
+records of an entry, which are its. Accounts, entries and categories have a `revision`, for a page that was open while
+one changed. A person named in one is no foreign key, so that nobody who deletes a contact is told of an entry.
+
+Ids are random (`sequence-primary-use-uuid`) for every record of which a person can see one id while others' are hidden:
+accounts, categories, entries, their links to records and changes, and later plans, goals, budgets and rules. With numbers
+in a row the gaps would tell how much somebody else records. The ids of Mantle's records (a transaction, a payment method, a
+statement) stay numbers for a business, so Money's answers and addresses carry none of them, or the household's own gets
+a random one as it is made.
 
 | Entity | Key and fields that matter | History |
 | --- | --- | --- |
 | `PersonalAccount` | `personalAccountId`; `ownerPartyId`, `accountName`, `kindEnumId`, `glAccountId`, `currencyUomId`, `paymentMethodId`, `numberEnding`, `openedDate`, `keptDay` and `keptBalance` (while the opening balance is worked out, §4.6), `closedDate`, `audienceEnumId`, `membersCanRecord` | Owner, audience and name in `PersonalChange` |
-| `PersonalEntry` | `personalEntryId`; `entryTypeEnumId`, `statusId`, `entryDate`, `accountId`, `toAccountId`, `amount`, `toAmount`, `originalAmount`, `originalCurrencyUomId`, `payeeName`, `payeePartyId`, `whoPartyId`, `note`, `acctgTransId`, `personalPlanId` and its date, `operationKey` (unique with the household), `recordedByUserId` | Every changed field in `PersonalChange`; earlier transactions stay linked by `AcctgTrans.personalEntryId` |
+| `PersonalEntry` | `personalEntryId`; `entryTypeEnumId`, `statusId`, `entryDate`, `accountId`, `toAccountId`, `amount`, `toAmount`, `originalAmount`, `originalCurrencyUomId`, `payeeName`, `payeePartyId`, `whoPartyId`, `note`, `acctgTransId`, `personalPlanId` and its date (with `PersonalPlan`), `operationKey` (unique with the household), `recordedByUserId` | Every changed field in `PersonalChange`; earlier transactions stay linked by `AcctgTrans.personalEntryId` |
 | `PersonalEntryLine` | `personalEntryId`, `lineSeqId`; `personalCategoryId`, `amount`, `note` | Category in `PersonalChange` |
-| `PersonalEntryRecord` | `personalEntryId`, `recordEntityName`, `recordId`; who linked it | Dated |
+| `PersonalEntryRecord` | `personalEntryRecordId`; `personalEntryId`, `recordEntityName`, `recordId`; who linked it | Dated: a link that is made again is another row |
 | `PersonalCategory` | `personalCategoryId`; `ownerPartyId` (empty for the household's), `parentCategoryId`, `kindEnumId`, `categoryName`, `icon`, `sequenceNum`, `mergedIntoCategoryId`, `retiredDate` | Name and merge in `PersonalChange` |
 | `PersonalBankLineEntry` | `paymentMethodId`, `fitId`, `personalEntryId`; `personalAccountId`, who; a unique index on `personalAccountId` and `personalEntryId` | One bank line over several entries (§5.3) |
 | `PersonalEntryRule` | `personalEntryRuleId`; owner, account, text, direction, amount range, payee, category, tags, `sequenceNum` | — |
@@ -1109,7 +1165,7 @@ New in `mantle.account.personal`. Each has `organizationPartyId` (the household)
 | `PersonalBudgetMethod` | `personalBudgetId`, `fromMonth`; method, who | One row per change |
 | `PersonalBudgetAmount` | `personalBudgetId`, `month`, `personalCategoryId`; `amount`, carry-over choice of that month | Amount in `PersonalChange` |
 | `PersonalBudgetMove` | `personalBudgetId`, `acctgTransId`, `acctgTransEntrySeqId`; `personalCategoryId`, who, when | Category in `PersonalChange` |
-| `PersonalChange` | The record's entity and id, field, old and new value, who, when | Read after the record's own check. Not the framework's audit log, which an administrator reads raw and from which nothing can be erased (§4.5) |
+| `PersonalChange` | The record's entity and id, the line of an entry, field, old and new value, who, when | Read after the record's own check. Not the framework's audit log, which an administrator reads raw and from which nothing can be erased (§4.5) |
 
 The people chosen for an account, a goal or a budget are rows of the shared `mantle.party.RecordAudienceParty`, dated and
 never deleted; on an account its permission is "can record". All of these entities say `generic-access="none"`. States of
@@ -1220,7 +1276,7 @@ young child the adult is the owner and shares it with the child; giving it over 
 | Organizer, access administrator | Nothing. Household shows that the person has Money, not whether they have private accounts |
 | Holder of `PERSONAL_FINANCE_MANAGE` | Nothing. Categories, the shared budget and the books' setup only |
 | A person's own BOSS rights | Nothing (§4.4) |
-| A user of the framework's `ADMIN` group, signed in | Nothing through Money, whose services have no exception for `ADMIN`, nor through BOSS and Mantle's REST API (`HC-ADMINVIEW`), nor the data tools for Money's own records (`generic-access="none"`). Tools' Export gives the group everything all the same, payees and notes too, as its right `ADMIN_BACKUP_DOWNLOAD` makes it a full backup: the next row. System and Tools still show the ledger's days and amounts, the bank's lines, file names and, by SQL, everything, and such a user can sign in as another person. The audit log there keeps days, amounts and who did it, of statements and transactions, also after somebody erased their words (§4.5) |
+| A user of the framework's `ADMIN` group, signed in | Nothing through Money, whose services have no exception for `ADMIN`, nor through BOSS and Mantle's REST API (`HC-ADMINVIEW`), nor the data tools for Money's own records (`generic-access="none"`). Tools' Export gives the group everything all the same, payees and notes too, as its right `ADMIN_BACKUP_DOWNLOAD` makes it a full backup: the next row. System and Tools still show the ledger's days and amounts with the id of the account on each line (`personalAccountId`), so that a private account can be added up; who was chosen for an account, and by that that it is there (`RecordAudienceParty`); the bank's lines, file names and, by SQL, everything; and such a user can sign in as another person. No entity filter reaches these pages: that is known and stays, as Export does. The audit log there keeps days, amounts and who did it, of statements and transactions, also after somebody erased their words (§4.5) |
 | Whoever runs the server or holds a backup | Everything stored: days, amounts, payees, notes, receipts, and the last four digits of an account's number, never the whole |
 
 The last two rows are written, in short, behind "Who can see this?" on every account. The operator should keep a

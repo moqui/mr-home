@@ -477,7 +477,7 @@ current one. The rules below hold in the service, not only on the screen:
   person had, but not what was taken from them meanwhile. While they have no account at all, that is shown as theirs, and an organizer
   takes it as any other.
 - A merge of two records of one person keeps their places, apps, permissions and marks. Two with a place in the same household are not
-  merged: an organizer ends one of them first.
+  merged: an organizer ends one of them first. Two who were in one at the same time are not merged later either when both had a sign-in or one has to do with its money ([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)).
 - The end of somebody's work for a business ends what the business gave, and neither their place at home nor their account (Mantle's
   `Lifecycle.js`). The business reads that the account is used beside the work, and not that it is a household.
 - Today is on for everyone and is not switched.
@@ -631,7 +631,7 @@ Kitchen, Money, Home Lab and Household. Sam chooses the password." Step two depe
 
 | How | For | What happens |
 | --- | --- | --- |
-| No sign-in for now | Any member or child | A person and a member row. "Give them a sign-in" is on their page later |
+| No sign-in for now | Any member or child | A person and a member row. "Give them a sign-in" is on their page later, for a child also without a link ([§4.4](#44-sign-in-help-for-a-child)) |
 | By email | Adults and guests | The mail has the link |
 | By a link or code you hand over | Anyone, also with no email | The link and its QR code are shown to who invites. They work once and end in 7 days, 1 day for a child. A new one ends the one before |
 | Someone who already has an account here | Anyone | The same link; they sign in and accept. The organizer is never told whether an email address has an account |
@@ -657,7 +657,9 @@ there is over when they become another kind of person, start from another bundle
 before anything is accepted. Then: sign in with an existing account, or make one (username, password, and an email
 address where the link was not mailed to one; it is optional, with a line for adults on what it is for). The name is the one of the invitation. Both ways are always
 there, so the page does not say whether somebody has an account. An existing account keeps its own person and takes the place that was made for
-them. A child sees, with "Only you know this password. If you
+them, unless its person was in the household at the same time as the person of the place: then they are asked to get an invitation of their own.
+No link is made for the place of a person who ever had a sign-in or has to do with the household's money, and one that waits is over then
+([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)): they are invited as a new person, or an organizer makes a child's sign-in. A child sees, with "Only you know this password. If you
 forget it, an organizer of this household can help you make a new one."
 
 **A child who already has an account in another household.** The child signs in at the link first, since only then does
@@ -678,18 +680,26 @@ without one, so a child without email has no way back today.
   time. It can be handed to another household of the child when both agree, and passes to one when the child leaves the
   household that kept it or is a child there no more. With no other what was allowed to the account goes off (§4.7). The household that has it offers it to the others, the organizers there are told, and one of them agrees within
   seven days (`HouseholdServices.hand#SignInHelp`, `accept#SignInHelp`), each with a recent sign-in.
-- It is kept only for an account this household's invitation made, never for an existing one that accepts, and there is
+- **The first sign-in of a child who is there without one** can be made here, with no link: an organizer with a recent sign-in chooses
+  a username on the child's page (`HouseholdServices.make#SignIn`), an account with no password is made for that same person, and the
+  code of this section is shown, with which the child chooses a password. The account has what waited for the child, and this household
+  keeps the sign-in. It is refused, without saying why, where a code would be, and for a child who ever had a sign-in, owns an account of
+  the household's money, or was ever anything but a child here.
+- It is kept only for an account this household made or its invitation did, never for an existing one that accepts, and there is
   no code for an account that also has access outside HOME: the code opens the whole account. That is one in a user group
   other than a household's audience group and the groups of `mantle@household-account-groups` (none as Mantle ships; HOME's
   `MoquiConf.xml` names its own), one with access the organizer lacks (`heldBeyond`), one related to or owned by an
   organization that is no household, and one that joined or signed in to a PASS site. Nor is there one for a person who is
-  an adult member of another household: the code would open that household too, with what they organize or look after there.
+  or ever was an adult member of any household: the code would open that household too, with what they organize or look after there, or an
+  adult's account whom somebody made a child. Nor for a child who owns an account of another household's money or was ever chosen for one
+  there ([Money §4.4](design-money.md#44-every-path-that-could-show-a-private-account)).
   A child or a guest elsewhere is still helped. The organizer is told only that the household cannot, and that who runs
   the server can help; the server's log has the reason.
 - **Help with sign-in** on MemberDetail makes a one-time code for an organizer with a recent sign-in: sixteen digits, shown
   once, good for 15 minutes, one at a time (`HouseholdServices.issue#SignInCode`, `end#SignInCode`; `party/HouseholdSignIn.js`).
   The child enters username and code on Change Password of the sign-in page, the code as the old password, and chooses a new
-  one. The organizer never sees or sets a password, and cannot use the code unnoticed: it ends the account's other sessions,
+  one. The organizer never sees or sets a password, and cannot use the code unnoticed, though who uses it first could look into what is the child's or was shared with
+  them, which the page says. The child is told as the code is made, by the household's notice. Used, it ends the account's other sessions,
   keys and app passwords, and the child is told by name who made it and when, in the application only. It is a reset
   password that is shown and not mailed, so the password form redeems it, and it does not count against the child's own
   mailed resets. A wrong one counts as a failed sign-in, and a second factor is still asked for.

@@ -511,3 +511,4 @@ to the person.
 
 HOME turns on [sign-in codes](https://github.com/moqui/mr-moqui/blob/master/docs/security/Sign-In-Pathways.md#a-sign-in-code-from-somebody-who-helps)
 (`user-facade/password@sign-in-codes`) and names its groups in `mantle@household-account-groups`: an account in any other group gets none.
+Whoever uses a code could look into what is the child's or was shared with them, which the child's page says; the child is told who made it.

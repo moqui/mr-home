@@ -172,15 +172,22 @@ feature("where a person changed, or their invitation ran out, they are invited a
         const invite = () => as("BOB", P + "add#Person", {...JONES, householdMemberId: place().householdMemberId, how: "link"})
         const waiting = () => rows("mantle.party.HouseholdInvitation", {partyId: place().partyId, statusId: "HinvWaiting"})
         const told = list(page().changeList)[0].lines.join(" ")
-        as("BOB", "mantle.party.HouseholdServices.change#MemberKind", {organizationPartyId: id("JONES"), householdMemberId: place().householdMemberId, memberKindEnumId: "HmkMember", householdBundleId: "HOME_ORGANIZER"})
+        // what the page does not offer is refused there: an adult is made no child
+        const kindOf = values => visit("BOB", go => go("/People/MemberDetail/changeKind", {householdMemberId: place().householdMemberId, ...values}, "post").errorMessages.join())
+        const refused = [{memberKindEnumId: "HmkChild", householdBundleId: "HOME_CHILD"}, {householdBundleId: "HOME_CHILD"}, {memberKindEnumId: "HmkChild", householdBundleId: "HOME_ORGANIZER"}].map(kindOf)
+        const offered = kindOf({memberKindEnumId: "HmkMember", householdBundleId: "HOME_ORGANIZER"})
+        const isNow = place().householdBundleId
         const changed = page().person
         const again = invite()
         system(() => change("mantle.party.HouseholdInvitation", {householdInvitationId: waiting()[0].householdInvitationId, expireDate: 1000}))
         const late = page().person
-        return {told, changed, again, late, last: invite(), open: waiting().length}
+        return {refused, offered, isNow, told, changed, again, late, last: invite(), open: waiting().length}
     },
     then(it) {
         it.told.includes("The invitation that waits for them ends with this.") == true
+        list(it.refused).every(error => error.includes("CHANGE_UNAVAILABLE")) == true
+        it.offered == ""
+        it.isNow == "HOME_ORGANIZER"
         it.changed.canGiveSignIn == true
         it.changed.invitationText == null
         !!it.again.link.invitationUrl == true
@@ -201,12 +208,19 @@ feature("a child's sign-in code is shown on that child's page alone, once", {
                 const page = of => String(go("/People/MemberDetail.tui", {householdMemberId: of}).output)
                 const shows = of => page(of).includes("Sign-in code for")
                 const mia = page(other)
-                return {made, mia, other: mia.includes("Sign-in code for"), own: shows(householdMemberId), again: shows(householdMemberId)}
+                // Mia, who has no sign-in, gets one here
+                const given = go("/People/MemberDetail/giveSignIn", {householdMemberId: other, how: "here", username: id("MIA")}, "post").errorMessages.join()
+                const first = page(other)
+                return {made, mia, given, first: [first.includes("Sign-in code for"), first.includes(id("MIA"))], firstAgain: shows(other), other: mia.includes("Sign-in code for"), own: shows(householdMemberId), again: shows(householdMemberId)}
             })
         })
     },
     then(it) {
         it.made == ""
+        it.mia.includes("Here, with a code you hand over") == true
+        it.given == ""
+        it.first.join() == "true,true"
+        it.firstAgain == false
         it.other == false
         it.own == true
         it.again == false
