@@ -903,9 +903,10 @@ cannot do: a meter, date or distance, or required steps. It is Mantle's `Mainten
   ends one, and counts a service for it. Who has `MAINTENANCE_EXECUTE` and `_SUPERVISE` says that it is done.
 - **Done now** finishes the work that is open, or writes a finished one. A plan by a meter needs what it reads, as the next time is counted
   from that (`READING_REQUIRED`), also where the page of the repair finishes its work. Care that ended as not fixed is still to do.
-- **Skip** needs a reason. It leaves out one time, and counts on from the plan's own day where that is to come, and else from today; and in the same way from the plan's own reading
-  where that is to come, and else from what the meter reads now. Oil every 12 months or 15,000 km that is due on January 10 or at 65,000 km, and is skipped in March at 56,000 km,
-  is due next on January 10 a year later or at 80,000 km, whatever the last readings say. An estimate is shown and decides nothing. Skip takes away work that nobody has started.
+- **Skip** needs a reason, and leaves out one time. It takes away work that nobody has started. An estimate is shown and decides nothing. Oil every 12 months or 15,000 km is due on January 10 or at 65,000 km:
+  - Neither has come: both count on from the plan's own. Skipped in March at 56,000 km, it is due next on January 10 a year later or at 80,000 km.
+  - Either has come: both count from now, as when it is done. Skipped on January 10 at 52,000 km, it is due next in 12 months or at 67,000 km; skipped in June at 65,200 km, in 12 months from then or at 80,200 km.
+  - Its day has come and there is no reading, or an old one: it counts from the newest there is, and says that it needs one. What was said of the first reading stays while nobody has read the meter.
 - A day that is before the last time it was done or skipped is refused for **Done now**, whatever was said of the next time since (`DATES_INVALID`).
 - A change that moves the next time takes away the work that nobody has, which is made anew for the new time. What somebody has stays, and the answer says so.
 - What a meter made due is planned for the day it is made and has no due day, so Today never says that it is late.
