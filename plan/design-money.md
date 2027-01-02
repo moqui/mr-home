@@ -646,7 +646,8 @@ What the readers must get right (HF-09), each found in Mantle's reader or in the
   and a file with others is refused. For a business the number stays required.
 - **Several accounts in one file.** The person is shown the last digits and picks one; the others are never skipped
   silently. A business gets the account with its number, and today gets the first. A QIF has no numbers, so with several
-  accounts in it a business names one too.
+  accounts in it a business names one too. A bank may give a checking and a savings account one number: they are two
+  accounts, told apart by the type the file names, and the stored type is compared where both are known.
 - **An OFX 1 file with an empty element** (`<MEMO>` with nothing after it) loses the rows after it today.
 - **The day.** A time without a zone is read as UTC today, so midnight becomes the day before in America. Without a zone
   the day is the one the bank wrote. Offsets with half hours are read.
@@ -657,12 +658,22 @@ What the readers must get right (HF-09), each found in Mantle's reader or in the
   is the one the entry says, not turned again. A batch is one row, its total, with its parts as proposed split lines when
   each has an amount in the account's currency and they add up. The bank's reference may repeat, so the key has day and
   amount too.
+  Without the bank's own reference the other references, the words and the rank among equal entries make the key.
 - **QIF.** Years after an apostrophe and days padded with a space; several accounts in one file; split lines, as a
   proposed split; `[Account]` as a category is a move; an opening balance record is offered as the account's and is no
-  entry. Investment sections are not read.
+  entry, when it is the first of its account and none is of an earlier day; else it is a row, with a note. Investment sections are not read.
 
 BOSS uses the same readers, so a business gets the written day, the rows after an empty element and the right account of a
-file too. A line it has already is still known by the bank's id, whatever its day.
+file too. A line it has already is still known by the bank's id, whatever its day. It also changes for a business that
+
+- a card's file is refused for a bank account, and a bank account's for a card, when the file says which it is;
+- an OFX file of another type of account than the stored one is refused (savings and money market count as one);
+- number and currency are compared wherever both are known, so a file in another currency is refused for an account with
+  no bank details too;
+- `<` and `>` in a name or note are kept as `‹` and `›`, where such a line failed at the import;
+- an OFX file that lacks only its outer closing tags is read, with a note;
+- the name of an OFX payee is its name alone, without the address;
+- a BAI2 file sent by `upload#BaiVersion2` is read in its own encoding, and is held to the 10 MB.
 
 The existing limits stay: 10 MB and 5,000 rows a file. The staged rows are kept in `StatementImport` with the file's
 name and what became of each. The file itself is kept only if the person ticks "Keep the file".
