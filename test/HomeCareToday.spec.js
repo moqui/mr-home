@@ -103,6 +103,9 @@ feature(
                 carol: carol.lines,
                 bob: told("BOB").lines.length,
                 smiths: told("CAROL", "SMITH").lines,
+                failed: ["CAROL", "SAM", "LEO", "GUS"]
+                    .map(name => inDay(name, () => service(T + "get#TodayView", {sourceServiceNames: SOURCES})))
+                    .reduce((count, view) => count + Array.from(view.failedList || []).length, 0),
                 others: ["SAM", "LEO", "GUS"].map(name => told(name).lines.length).join(),
                 counts: [counts("JONES"), counts("SMITH")],
                 badges: ["BOB", "CAROL", "SAM"].map(name => badge(name)).join(" "),
@@ -111,7 +114,7 @@ feature(
                 urls: [itemOf(carol, "Wash <b>it</b>").url, Array.from(itemOf(carol, "Read the meter of Boat").actions)[0].url]
             }
         },
-        then({nobodys, carol, bob, smiths, others, counts, badges, plansTold, urls}) {
+        then({nobodys, failed, carol, bob, smiths, others, counts, badges, plansTold, urls}) {
             carol.length == 4
             carol.some(line => line.startsWith("anyone: Wash <b>it</b>, Since ") && line.endsWith("Car, take")) == true
             carol.some(line => line.startsWith("anyone: Filter, ") && line.endsWith("Garage, take")) == true
@@ -126,6 +129,7 @@ feature(
             bob == 4
             smiths.length == 1
             smiths[0].startsWith("anyone: Gutters, Today, ") == true
+            failed == 0
             others == "0,0,0"
             nobodys == "0,0,0"
             counts == ["5,5,5", "1,1,1"]
@@ -158,7 +162,7 @@ feature(
         },
         then({taken, second, sams, openWorkState, line, gone, badges, done, after}) {
             taken.message == "You do Wash <b>it</b>"
-            second.message.includes("Nothing was changed.") == true
+            second.message.startsWith("CAROL Jones has this now.") == true
             sams.error.length > 0
             openWorkState == "toDo"
             line.startsWith("earlier: Wash <b>it</b>, Since ") == true

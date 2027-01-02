@@ -253,13 +253,14 @@ function take(p) {
         return gone
     })
 }
-// take#Care: what a care plan makes due and has no work yet, as its job makes it: made, and theirs, in one press. A plan that is another by now answers how it is
+// take#Care: what a care plan makes due and has no work yet, as its job makes it: made, and theirs, in one press; where the job was faster, its work, which nobody has. A plan that is another by now answers how
+// it is
 function takeCare(p) {
     const organizationPartyId = repairs.hold(p.organizationPartyId)
     const {maintenanceScheduleId, expectedRevision} = p
     const made = run(CARE + "make#CareWork", {organizationPartyId, maintenanceScheduleId, expectedRevision})
     const {workEffortId, isChanged, mayAgain, message} = made
-    if (isChanged === false) return {isChanged, mayAgain, message}
+    if (isChanged === false && !workEffortId) return {isChanged, mayAgain, message}
     const revision = repairs.revisionOf(repairs.read({workEffortId}, organizationPartyId))
     return take({organizationPartyId, workEffortId, expectedRevision: revision, who: "me"})
 }

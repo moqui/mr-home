@@ -18,12 +18,12 @@ Under **More** is a day or a reading when it is due next, how many days before y
 - **Needs a reading**: nobody has read the meter yet, or not for long, so that nobody knows whether it is due. Press **Add reading**.
 
 Care that is due or soon is on **Today** under **Anyone can do these**, for who may do the repairs, and on the start page. It does not count in the number at Today until somebody presses **I'll do it**. Then it is theirs, as a
-repair is, and the others are told of it no more.
+repair is: it stays on their Today with its day, also when that is some days ahead, and the others are told of it no more. The page of the plan says who has it.
 
 ### Done, skipped, paused
 
 - **Done now** says that it was done, on which day and by whom. If the plan goes by a meter, say what it reads: the next time is counted from that. If a thing has two meters, such as the kilometers and the hours of
-  a tractor, the one of the plan is asked for.
+  a tractor, the one of the plan is asked for. If somebody else has it, the form says so first, and they are told that it is done.
 - **Skip this time**, under **More**, asks why. It is counted anew for the next time.
 - **Pause** keeps the plan, and nothing of it is due until you press **Go on with it**. **End this plan** ends it, and what was done stays. What somebody has to do stays with them.
 - **Change** moves the next time. What somebody has already stays with them for the time before the change, and you are told so.
@@ -32,7 +32,7 @@ If somebody was faster, your press changes nothing and you read what is so now.
 
 ### A service that counts
 
-If you wrote down **Service done**, or a repair did it too, it can count for a plan. Choose the plan as you write it down, or press **Count it for a plan** on its page later. It never counts by itself.
+If you wrote down **Service done**, or a repair did it too, it can count for a plan. Choose the plan as you write it down, and if the thing has two meters, the one of the plan is then asked for, or press **Count it for a plan** on its page later. It never counts by itself.
 
 ### Who sees and does what
 

@@ -87,10 +87,13 @@ function todayOf(here) {
     const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
     if (!access.hasIn("MAINTENANCE_RESOURCE_VIEW", here)) return []
     const parameters = {organizationPartyId: here, endsWithinDays: settings.of(here).paperDays, isForMe: "Y"}
-    const out = lib.call(BELONGINGS + "find#AssetPapers", parameters)
+    // one that fails does so in a transaction of its own, so that the rest of the day is there
+    const {out, failure} = calls().read(BELONGINGS + "find#AssetPapers", parameters)
+    if (failure) ec.logger.error(`Today leaves out the papers of ${here}: ${failure}`)
     const today = belongings().today(here)
     return list(out?.paperList).map(row => itemOf(rowOf(row, today, out.mayEdit === true)))
 }
+const calls = () => ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const belongings = () => ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
 const routes = () => ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
 function itemOf(row) {

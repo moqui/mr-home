@@ -1,7 +1,7 @@
 // The repairs of a person's day (plan/design-home-auto.md §1.3, §8.5; RepairTodayServices.xml): what of Home & Auto is on Today, what each button there does, and how many count on its badge.
 // Who sees a repair is Mantle's work/HouseholdRepairs.js, and each press goes to the service of the repair's page (RepairServices.xml), with the revision that the day was read with.
 //
-// On it are the repairs and the care that the person was given, but for what is planned for a later day, and what nobody has that somebody should take now, for who may take it: what was
+// On it are the repairs and the care that the person was given, but for a repair that is planned for a later day, and what nobody has that somebody should take now, for who may take it: what was
 // reported as Now, and the care that is due or soon is. What is for no day, or waits for something, is there and does not count. Nobody is told here of what somebody else has.
 //
 // Care is there from the day on which its plan tells of it, whether the job of Mantle has made its work yet or not: that runs once a day, and is paused where nobody turned it on. Who takes care that has no work
@@ -19,6 +19,8 @@ const acts = ec.resource.script("component://mr-home/service/ironstone/home/Repa
 const words = ec.resource.script("component://mr-home/service/ironstone/home/RepairPages.js")
 const {text, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {page} = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js")
+// A part that fails does so in a transaction and an error frame of its own, so that the rest of the day is there
+const calls = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const Chores = () => ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
 const L = key => ec.l10n.localize(key)
 const says = (key, values) => ec.resource.expand(key, "", values)
@@ -35,11 +37,14 @@ function dayHere() {
     const today = zones.dayIn(ec.user.nowTimestamp, zone)
     return {here, zone, today, before: zones.dayStart(lib.addDays(today, 1), zone)}
 }
-// Where a row of work stands on the day of who has it: {group, isLate, isDue (it counts)}, or null for what comes later. The day that somebody chose is a plan, and only a due day that passed is late
-function standing({statusId, priority, estimatedStartDate, estimatedCompletionDate}, {zone, today}) {
-    const [planned, due] = [estimatedStartDate, estimatedCompletionDate].map(at => (at == null ? null : zones.dayIn(at, zone)))
+// Where a row of work stands on the day of who has it: {group, isLate, isDue (it counts)}, or null for what comes later. The day that somebody chose is a plan, and only a due day that passed is late.
+// Care that they have is there with its day from when its plan tells of it, and counts, as who takes it some days before means to do it; not where somebody chose another day for it
+function standing({statusId, priority, estimatedStartDate, estimatedCompletionDate, careDueDate}, {zone, today}) {
+    const [planned, due, told] = [estimatedStartDate, estimatedCompletionDate, careDueDate].map(at =>
+        at == null ? null : zones.dayIn(at, zone)
+    )
     const isLate = !!due && due < today
-    if (planned && planned > today && !isLate && due !== today) return null
+    if (planned && planned > today && !isLate && due !== today && told !== planned) return null
     const hasDay = !!planned || !!due || repairs.urgencyOf(priority) === "now"
     const isDue = hasDay && statusId !== "WeOnHold"
     const isEarlier = isLate || (due !== today && !!planned && planned < today)
@@ -53,7 +58,10 @@ function items() {
     const given = repairs.mine(day.here).map(row => ({row, stands: standing(row, day)}))
     const plans = plansDue(day)
     const careIds = plans.map(plan => plan.openWorkEffortId).filter(Boolean)
-    const free = repairs.unclaimed(day.here, day.before, careIds).map(row => ({row, isFree: true}))
+    const planOf = new Map(plans.map(plan => [plan.openWorkEffortId, plan]))
+    const free = repairs
+        .unclaimed(day.here, day.before, careIds)
+        .map(row => ({row, isFree: true, plan: row.workEffortId && planOf.get(row.workEffortId)}))
     return [...given, ...free]
         .filter(({row, stands, isFree}) => !row.isPutOff && (isFree || stands))
         .flatMap(entry => itemOf(entry, day))
@@ -63,13 +71,10 @@ function items() {
 // The care plans that somebody is to look at now, as the list of Care has them, for who may say that care is done
 function plansDue({here}) {
     if (!["MAINTENANCE_VIEW", "MAINTENANCE_EXECUTE", "MAINTENANCE_SUPERVISE"].every(id => access.hasIn(id, here))) return []
-    try {
-        const asked = {organizationPartyId: here, state: "due", pageNoLimit: "true"}
-        return Array.from(lib.call("mantle.work.CarePlanServices.find#CarePlans", asked).planList || [])
-    } catch (error) {
-        ec.logger.error(`Today leaves out the care that is due in ${here}: ${error?.message ?? error}`)
-        return []
-    }
+    const asked = {organizationPartyId: here, state: "due", pageNoLimit: "true"}
+    const {out, failure} = calls.read("mantle.work.CarePlanServices.find#CarePlans", asked)
+    if (failure) ec.logger.error(`Today leaves out the care that is due in ${here}: ${failure}`)
+    return Array.from(out?.planList || [])
 }
 // Those of them that have no work yet, each as an item for anyone, and where there are more than a day can show, how many more wait in the list. free: what unclaimed had, which has the work of the others
 const MOST_CARE = 30
@@ -94,14 +99,20 @@ const ofAnyone = fields => ({
     ...{inHousehold: true, actions: [], ...fields}
 })
 const urlOfPlan = ({maintenanceScheduleId}) => page("page.carePlan", {maintenanceScheduleId})?.url || null
-const planItem = (plan, {zone, today}) =>
+// What a row that nobody has says of its plan, the same before its work is made and after
+const saidOfPlan = (plan, {zone, today}) => ({
+    kind: "care",
+    title: plan.name,
+    whenText: care().nextText(plan, today),
+    dueDate: plan.dueDay ? zones.dayStart(plan.dueDay, zone) : null,
+    isLate: false,
+    note: plan.thingName ?? plan.placeName ?? null
+})
+const planItem = (plan, day) =>
     ofAnyone({
         itemKey: SCHEDULE + ":" + plan.maintenanceScheduleId,
-        title: plan.name,
         url: urlOfPlan(plan),
-        whenText: care().nextText(plan, today),
-        dueDate: plan.dueDay ? zones.dayStart(plan.dueDay, zone) : null,
-        note: plan.thingName ?? plan.placeName ?? null,
+        ...saidOfPlan(plan, day),
         actions: [{key: "take", label: L("I'll do it"), revision: plan.revision}]
     })
 // One for each meter that several plans may wait for, for who may write what it reads
@@ -150,13 +161,13 @@ function papersOf({here}) {
     }
 }
 // One that cannot be read says which it is in the log, and the others are as they are: what the person was given is there by its name alone, and what nobody has is left out, as nothing says that they may see it
-function itemOf({row, stands, isFree}, day) {
+function itemOf({row, stands, isFree, plan}, day) {
     const ids = row.workEffortId ? {workEffortId: row.workEffortId} : {requestId: row.requestId}
     try {
         const repair = repairs.read(ids)
         const can = acts.may(repair)
         if (isFree && !(can.isFree && can.take)) return []
-        return [described(ids, repair, can, stands, day)]
+        return [{...described(ids, repair, can, stands, day), ...(plan ? saidOfPlan(plan, day) : {})}]
     } catch (error) {
         // what is not theirs to see is not named
         if (lib.reasonCode(error)) return []
