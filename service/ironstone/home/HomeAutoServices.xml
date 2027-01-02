@@ -110,15 +110,21 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><set field="matches" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').scanned(scanText, kind)"/></actions>
     </service>
     <service verb="reserve" noun="LabelNumbers" allow-remote="false">
-        <description>Keeps in mind that labels with these numbers are printed for boxes to come, so that a box which is added without one is offered a number after them: with MAINTENANCE_RESOURCE_EDIT in the household. Numbers that
-            were printed already, or that a box has, may be printed again.</description>
+        <description>Gives out numbers for labels of boxes to come, so that a box which is added without one is offered a number after them: with MAINTENANCE_RESOURCE_EDIT in the household, which is held meanwhile, as two may ask at
+            once. Numbers that were given out already, or that a box has, may be printed again where the first is named.</description>
         <in-parameters>
             <parameter name="organizationPartyId"/>
-            <parameter name="firstNumber"><description>A whole number from 1</description></parameter>
+            <parameter name="firstNumber"><description>Empty: the next that is free. Or a whole number from 1 to 99999, or to the next that is free where that is higher</description></parameter>
             <parameter name="labelCount"><description>How many, from 1 to 300</description></parameter>
         </in-parameters>
-        <out-parameters><parameter name="firstNumber"/><parameter name="labelCount" type="Integer"/></out-parameters>
+        <out-parameters><parameter name="firstNumber"/><parameter name="labelCount" type="Integer"/>
+            <parameter name="isAgain" type="Boolean"><description>The first is no new number: a box or an earlier label may have it</description></parameter></out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').reserve(context))</script></actions>
+    </service>
+    <service verb="reset" noun="LabelNumbers" allow-remote="false">
+        <description>Forgets the numbers that labels for boxes to come have: the next box gets the one after the highest box. With MAINTENANCE_RESOURCE_EDIT in the household.</description>
+        <in-parameters><parameter name="organizationPartyId"/></in-parameters>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').reset(context)</script></actions>
     </service>
     <service verb="resolve" noun="NewBarcode" allow-remote="false" read-only="true">
         <description>A barcode for a new thing, taken as it is, with the names of the household's things that have it already. For who sees the belongings. The resolver of a scan-input.</description>

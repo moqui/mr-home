@@ -119,6 +119,11 @@ feature("a code leads who is of the household to the page, and tells anybody els
             pat: comesTo("PAT", at.thingLink, null),
             leo: comesTo("LEO", at.thingLink)
         }
+        // what was given away keeps its page, for who may see it
+        const chair = store("BOB", "store#Belonging", {assetName: "Old chair"}).assetId
+        const chairLink = linkOf({assetIds: chair})
+        store("BOB", "retire#Belonging", {assetId: chair, endReasonEnumId: "AerGivenAway"})
+        at.given = {chair, sam: comesTo("SAM", chairLink), leo: comesTo("LEO", chairLink)}
     },
     then() {
         at.thingLink.includes("/qapps/HomeAndAuto/Label?householdPartyId=")
@@ -133,6 +138,8 @@ feature("a code leads who is of the household to the page, and tells anybody els
         at.led.mixed == NOTHING
         has(at.led.pat, "Lawn", "mower") == ""
         has(at.led.leo, "Lawn", "mower") == ""
+        at.given.sam.includes("assetId=" + at.given.chair)
+        has(at.given.leo, "chair", at.given.chair) == ""
     }
 })
 
@@ -238,3 +245,59 @@ feature(
         }
     }
 )
+
+feature(
+    "who asks for labels of boxes to come gets the next numbers that are free, whatever somebody else got since the page was opened, and a number that is too high is refused",
+    {
+        when() {
+            const make = (name, values) =>
+                visit(name, go => {
+                    const {error} = go.post(LABELS + "/blank", values)
+                    const address = error ? "" : go.headers(LABELS + "/blank", {}, "Location").join()
+                    return error || address
+                })
+            const reserve = (name, firstNumber, labelCount = 10) =>
+                inAuto(name, () => labels.makeBlank({firstNumber, labelCount})).firstNumber
+            at.pages = ["BOB", "CAROL"].map(name => shown(name, {}).blankValues.firstNumber)
+            at.got = [reserve("BOB", ""), reserve("CAROL", null), reserve("BOB", "")]
+            at.tooHigh = make("BOB", {firstNumber: "999999999", labelCount: "1"})
+            at.afterHigh = shown("BOB", {}).nextNumber
+            reserve("BOB", "99990", 5)
+            at.high = shown("BOB", {})
+            at.samReset = visit("SAM", go => go.post(LABELS + "/reset")).error || ""
+            visit("BOB", go => go.post(LABELS + "/reset"))
+            at.reset = shown("BOB", {})
+        },
+        then() {
+            at.pages.every(number => number === null)
+            at.got.join() == "43,53,63"
+            at.tooHigh.includes("up to 99999")
+            at.afterHigh == "73"
+            at.high.nextNumber == "99995"
+            at.high.isAhead
+            at.samReset != ""
+            at.reset.nextNumber == "42"
+            !at.reset.isAhead
+        }
+    }
+)
+
+feature("of more than are printed at once the first are, and the page says how many were chosen", {
+    when() {
+        const ids = [at.mower, at.hats, ...Array.from({length: 1998}, (_, n) => "HQY_NONE_" + n)]
+        at.cut = labels.firstOf({assetIds: ids, boxIds: [at.winter]})
+        at.many = shown("BOB", at.cut)
+        at.few = shown("BOB", {assetIds: [at.mower, "HQY_NONE"].join()})
+        at.address = visit("BOB", go =>
+            go.headers(LABELS + "/show", {assetIds: ids.join()}, "Location", "X-Redirect-To")
+        ).join().length
+    },
+    then() {
+        at.cut.assetIds.split(",").length == 299
+        at.many.cutText.includes("first 300 of 2001")
+        at.many.values.assetIds.split(",").length == 299
+        at.few.cutText == null
+        at.few.missedText.includes("not listed any more")
+        at.address < 8000
+    }
+})

@@ -18,6 +18,16 @@ const access = ec.resource.script("component://mr-mantle/service/mantle/Access.j
 const here = () => ec.context.get("householdPartyId") || access.household()
 const idsOf = value => unique(list(Array.isArray(value) ? value : text(value).split(",")).map(text)).filter(Boolean)
 const MOST = 300
+// Those of what was chosen that are printed at once, boxes first, as an address has them, and how many were chosen: an address does not hold thousands
+function firstOf({assetIds, boxIds, chosenCount}) {
+    const [things, boxes] = [idsOf(assetIds), idsOf(boxIds)]
+    const some = boxes.slice(0, MOST)
+    return {
+        boxIds: some.join() || null,
+        assetIds: things.slice(0, MOST - some.length).join() || null,
+        chosenCount: Math.max(things.length + boxes.length, whole(chosenCount, [1, 1000000], 0))
+    }
+}
 
 // ===== the code =====
 // The ids of two servers are often the same, and so are those of a server that was made anew: the mark tells the household of one from that of another. It is no secret and opens nothing
@@ -138,18 +148,18 @@ const whole = (value, [low, high], other) => {
     return text(value) && Number.isInteger(number) && number >= low && number <= high ? number : other
 }
 const numberText = number => says("Box ${number}", {number})
-// The labels that the page is asked for: {labels: [{kind, id, name, numberText}], missed (how many of the chosen are not there), mayEdit, failure}
+// The labels that the page is asked for (assetIds and boxIds of firstOf): {labels: [{kind, id, name, numberText}], missed (how many of the chosen are not there), mayEdit, failure}
 function chosen({assetIds, boxIds, firstNumber, labelCount}) {
     const [things, boxes] = [idsOf(assetIds), idsOf(boxIds)]
     const asked = {pageNoLimit: "true"}
     const all = part(BELONGINGS + "find#Boxes", ofPage(boxes.length ? asked : {pageSize: 1}))
     if (all.failure) return {labels: [], missed: 0, failure: all.failure}
     const found = things.length
-        ? list(part(BELONGINGS + "find#Belongings", ofPage({...asked, assetIdList: things.slice(0, MOST)})).out?.belongingList)
+        ? list(part(BELONGINGS + "find#Belongings", ofPage({...asked, assetIdList: things})).out?.belongingList)
         : []
     const standing = boxes.length ? list(all.out.boxList).filter(row => boxes.includes(row.containerId)) : []
     const mayEdit = all.out.mayEdit === true
-    const count = mayEdit && whole(firstNumber, [1, 999999999], 0) ? whole(labelCount, [1, MOST], 0) : 0
+    const count = mayEdit && whole(firstNumber, [1, HIGHEST], 0) ? whole(labelCount, [1, MOST], 0) : 0
     const labels = [
         ...standing.map(row => ({
             ...{kind: "box", id: row.containerId, name: row.boxName || ""},
@@ -165,10 +175,10 @@ function chosen({assetIds, boxIds, firstNumber, labelCount}) {
     ]
     return {
         labels: labels.slice(0, MOST),
-        isCut: labels.length > MOST,
         missed: things.length + boxes.length - found.length - standing.length,
         mayEdit,
         nextNumber: mayEdit ? nextNumber(all.out.nextBoxNumber) : null,
+        isAhead: mayEdit && Number(nextNumber(all.out.nextBoxNumber)) > Number(all.out.nextBoxNumber || 1),
         thingOptions: found.map(row => ({key: row.assetId, text: row.assetName})),
         boxOptions: standing.map(row => ({key: row.containerId, text: row.boxName || numberText(row.boxNumber)}))
     }
@@ -190,7 +200,9 @@ function coded(labels) {
 }
 const SHOWN = 12
 // Labels.xml
-function page(asked) {
+function page(given) {
+    const {chosenCount, ...ids} = firstOf(given)
+    const asked = {...given, ...ids}
     const {labels, ...more} = chosen(asked)
     const sheetId = Object.hasOwn(SHEETS, text(asked.sheet)) ? text(asked.sheet) : usualSheet()
     const most = perSheet(SHEETS[sheetId])
@@ -198,7 +210,7 @@ function page(asked) {
     const values = {
         assetIds: idsOf(asked.assetIds).join(),
         boxIds: idsOf(asked.boxIds).join(),
-        ...{sheet: sheetId, startAt},
+        ...{sheet: sheetId, startAt, chosenCount: chosenCount > MOST ? chosenCount : null},
         firstNumber: labels.some(({isBlank}) => isBlank) ? text(asked.firstNumber) : null,
         labelCount: labels.some(({isBlank}) => isBlank) ? text(asked.labelCount) : null
     }
@@ -207,13 +219,20 @@ function page(asked) {
         ...more,
         values,
         // a field that is empty falls back to what the page has by that name
-        blankValues: {firstNumber: more.nextNumber, labelCount: most > 1 ? most : 10, sheet: sheetId},
+        blankValues: {firstNumber: null, labelCount: most > 1 ? most : 10, sheet: sheetId},
         sheetOptions: sheetOptions(),
         isSheet: most > 1,
         hasLabels: labels.length > 0,
         countText: labels.length === 1 ? L("1 label") : says("${count} labels", {count: labels.length}),
         missedText: more.missed > 0 ? L("Something that was chosen is not listed any more, and has no label here.") : null,
-        cutText: more.isCut ? says("These are the first ${count}. Print the others after them.", {count: MOST}) : null,
+        cutText:
+            chosenCount > MOST
+                ? says("These are the first ${count} of ${total}. Print them, and then choose the others.", {
+                      count: MOST,
+                      total: chosenCount
+                  })
+                : null,
+        nextText: more.nextNumber ? says("The next box gets number ${number}.", {number: more.nextNumber}) : null,
         moreText: labels.length > SHOWN ? says("and ${count} more##Labels", {count: labels.length - SHOWN}) : null,
         rootText: says("A phone that scans a label opens ${address}", {address: root || "–"}),
         // a phone finds no server by this name
@@ -223,7 +242,8 @@ function page(asked) {
 }
 const html = value => WebUtilities.encodeHtml(String(value ?? ""))
 // What is printed, a whole document: each label at its place on a page of that size. The code is as large as the label lets it be, up to 30 mm
-function printed(asked) {
+function printed(given) {
+    const asked = {...given, ...firstOf(given)}
     const {labels, failure} = chosen(asked)
     if (failure || !labels.length) return null
     const sheet = SHEETS[Object.hasOwn(SHEETS, text(asked.sheet)) ? text(asked.sheet) : usualSheet()]
@@ -294,29 +314,45 @@ function sendPdf(asked) {
 }
 
 // ===== the numbers of boxes to come =====
-// The number to offer for the next box: next, what Mantle offers, or one after the last label that was printed for one to come
-function nextNumber(next) {
-    const last = Number(lib.one(SETTINGS, {organizationPartyId: here()})?.lastLabelNumber || 0)
+// No label for a box to come has a higher one, unless the boxes do: every next box comes after the highest
+const HIGHEST_LABEL = 99999
+const HIGHEST = 999999999
+// The number to offer for the next box: next, what Mantle offers, or one after the last label that was made for one to come
+function nextNumber(next, organizationPartyId = here()) {
+    const last = Number(lib.one(SETTINGS, {organizationPartyId})?.lastLabelNumber || 0)
     return String(Math.max(Number(next) || 1, last + 1))
 }
-// reserve#LabelNumbers
+const keepLast = (organizationPartyId, lastLabelNumber) =>
+    lib.uncheckedCall((lib.one(SETTINGS, {organizationPartyId}) ? "update#" : "create#") + SETTINGS, {
+        organizationPartyId,
+        lastLabelNumber
+    })
+// reserve#LabelNumbers. The household is held, so that two who ask at once get numbers that follow each other
 function reserve(p) {
     const organizationPartyId = belongings.hold(p.organizationPartyId)
-    const [first, count] = [whole(p.firstNumber, [1, 999999999], 0), whole(p.labelCount, [1, MOST], 0)]
-    if (!first) belongings.refuse("VALUE_INVALID", "Give the first number as a whole number")
+    const {nextBoxNumber} = call(BELONGINGS + "find#Boxes", {organizationPartyId, pageSize: 1})
+    const next = Number(nextNumber(nextBoxNumber, organizationPartyId))
+    const count = whole(p.labelCount, [1, MOST], 0)
     if (!count) belongings.refuse("VALUE_INVALID", "Say how many labels, from 1 to ${most}", {most: MOST})
+    const most = Math.max(HIGHEST_LABEL - count + 1, next)
+    const first = text(p.firstNumber) ? whole(p.firstNumber, [1, most], 0) : next
+    if (!first) belongings.refuse("VALUE_INVALID", "Give the first number as a whole number, up to ${most}", {most})
     const last = first + count - 1
-    const row = lib.one(SETTINGS, {organizationPartyId})
-    if (last > Number(row?.lastLabelNumber || 0))
-        lib.uncheckedCall((row ? "update#" : "create#") + SETTINGS, {organizationPartyId, lastLabelNumber: last})
-    return {firstNumber: String(first), labelCount: count}
+    if (last >= next) keepLast(organizationPartyId, last)
+    return {firstNumber: String(first), labelCount: count, isAgain: first < next}
+}
+// reset#LabelNumbers
+function reset(p) {
+    keepLast(belongings.hold(p.organizationPartyId), null)
 }
 // What the form of Labels.xml sends: the numbers of the labels to show, or none where it was refused
 function makeBlank({firstNumber, labelCount}) {
     const out = call("ironstone.home.HomeAutoServices.reserve#LabelNumbers", ofPage({firstNumber, labelCount}))
-    return ec.message.hasError() ? {} : {firstNumber: out.firstNumber, labelCount: out.labelCount}
+    if (ec.message.hasError()) return {}
+    if (out.isAgain) ec.message.addMessage(L("A box or an earlier label may have some of these numbers already."), "warning")
+    return {firstNumber: out.firstNumber, labelCount: out.labelCount}
 }
 
 ;({
-    ...{read, recordOf, open, page, printed, sendPrint, sendPdf, nextNumber, reserve, makeBlank, idsOf, markOf}
+    ...{read, recordOf, open, page, printed, sendPrint, sendPdf, nextNumber, reserve, reset, makeBlank, idsOf, firstOf, markOf}
 })

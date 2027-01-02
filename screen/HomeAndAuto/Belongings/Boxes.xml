@@ -18,8 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="words"/><parameter name="isEnded"/>
     <transition name="printLabels" method="post">
         <parameter name="boxIds"/>
-        <actions><set field="chosenIds" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').idsOf(boxIds).join()"/></actions>
-        <default-response url="../Labels" parameter-map="{boxIds:chosenIds || null, assetIds:null, startAt:null, firstNumber:null, labelCount:null}"/><error-response url="."/>
+        <actions><set field="first" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').firstOf({boxIds})"/></actions>
+        <default-response url="../Labels" parameter-map="{...first, startAt:null, firstNumber:null, labelCount:null}"/><error-response url="."/>
     </transition>
     <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').withoutList('boxList', pages => pages.boxes({words, isEnded, pageIndex}))"/>
         <set field="isPicture" from="['qvt', 'html'].includes(sri.getRenderMode())"/></actions>

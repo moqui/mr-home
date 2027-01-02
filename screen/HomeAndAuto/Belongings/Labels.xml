@@ -17,16 +17,19 @@ along with this software (see the LICENSE.md file). If not, see
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Labels" default-menu-include="false">
     <!-- firstNumber and labelCount: labels for boxes to come -->
-    <parameter name="assetIds"/><parameter name="boxIds"/><parameter name="sheet"/><parameter name="startAt"/><parameter name="firstNumber"/><parameter name="labelCount"/>
+    <parameter name="assetIds"/><parameter name="boxIds"/><parameter name="sheet"/><parameter name="startAt"/><parameter name="firstNumber"/><parameter name="labelCount"/><parameter name="chosenCount"/>
     <!-- a post, as what is chosen is too long for an address -->
     <transition name="show" method="post">
-        <actions><set field="labels" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js')"/>
-            <set field="assetIds" from="labels.idsOf(assetIds).join() || null"/><set field="boxIds" from="labels.idsOf(boxIds).join() || null"/></actions>
-        <default-response url="."/><error-response url="."/>
+        <actions><set field="first" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').firstOf({assetIds, boxIds})"/></actions>
+        <default-response url="." parameter-map="first"/><error-response url="."/>
     </transition>
     <transition name="blank" method="post">
         <actions><set field="made" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').makeBlank({firstNumber, labelCount})"/></actions>
-        <default-response url="." parameter-map="{assetIds:null, boxIds:null, startAt:null, sheet:sheet || null, firstNumber:made.firstNumber || null, labelCount:made.labelCount || null}"/><error-response url="."/>
+        <default-response url="." parameter-map="{assetIds:null, boxIds:null, chosenCount:null, startAt:null, sheet:sheet || null, firstNumber:made.firstNumber || null, labelCount:made.labelCount || null}"/><error-response url="."/>
+    </transition>
+    <transition name="reset" method="post">
+        <service-call name="ironstone.home.HomeAutoServices.reset#LabelNumbers" in-map="{organizationPartyId:householdPartyId}"/>
+        <default-response url="." parameter-map="{firstNumber:null, labelCount:null}"/><error-response url="."/>
     </transition>
     <transition name="print" method="get" read-only="true">
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').sendPrint({assetIds, boxIds, sheet, startAt, firstNumber, labelCount})</script></actions>
@@ -37,7 +40,7 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response type="none"/>
     </transition>
 
-    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').page({assetIds, boxIds, sheet, startAt, firstNumber, labelCount})"/></actions>
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').page({assetIds, boxIds, sheet, startAt, firstNumber, labelCount, chosenCount})"/></actions>
     <widgets>
         <container style="row items-center q-col-gutter-sm q-mb-sm">
             <container style="col-12 col-sm"><label type="h5" text="Labels"/></container>
@@ -73,11 +76,13 @@ along with this software (see the LICENSE.md file). If not, see
                         <label type="p" text="Each has a number and a line to write on. Put one on a box whenever you like: who scans it then adds the box."/>
                         <form-single name="LabelsToCome" transition="blank" map="page.blankValues">
                             <field name="labelCount"><default-field title="How many##Labels" required="true"><text-line size="5" input-type="number"/></default-field></field>
-                            <field name="firstNumber"><default-field title="First number" required="true" tooltip="The next one that is free. Give another to print labels again"><text-line size="8" input-type="number"/></default-field></field>
+                            <field name="firstNumber"><default-field title="First number" tooltip="Leave it empty for the next ones that are free. Give one to print labels again"><text-line size="8" input-type="number"/></default-field></field>
                             <field name="sheet"><default-field title="Sheet of labels"><drop-down><list-options list="page.sheetOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
                             <field name="submitButton"><default-field title="Make them##Labels" container-style="m-touch"><submit/></default-field></field>
                             <field-layout><field-row><field-ref name="labelCount"/><field-ref name="firstNumber"/></field-row><field-ref name="sheet"/><field-ref name="submitButton"/></field-layout>
                         </form-single>
+                        <label type="p" style="m-muted q-mt-sm" condition="page.nextText" text="${page.nextText}"/>
+                        <link url="reset" text="Count on from the boxes" icon="sym_o_restart_alt" link-type="hidden-form" style="m-touch" condition="page.isAhead" confirmation="The next box gets the number after the highest box. Labels that were made for boxes to come and are still in use may then have the number of another box. Go on?"/>
                     </box-body></container-box>
                 </container></widgets></section>
             </container>

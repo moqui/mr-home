@@ -33,8 +33,8 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="printLabels" method="post">
         <parameter name="assetIds"/>
-        <actions><set field="chosenIds" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').idsOf(assetIds).join()"/></actions>
-        <default-response url="../Labels" parameter-map="{assetIds:chosenIds || null, boxIds:null, startAt:null, firstNumber:null, labelCount:null}"/><error-response url="."/>
+        <actions><set field="first" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').firstOf({assetIds})"/></actions>
+        <default-response url="../Labels" parameter-map="{...first, startAt:null, firstNumber:null, labelCount:null}"/><error-response url="."/>
     </transition>
     <transition name="setKind" method="post">
         <parameter name="assetIds"/><parameter name="toClassEnumId"/><parameter name="revisions"/>
