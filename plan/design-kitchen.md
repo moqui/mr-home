@@ -623,7 +623,7 @@ meals are kept with the title they had. A recipe used by a meal is retired, not 
 | --- | --- |
 | `moqui.basic.Uom`, `UomConversion` | `KitchenMeasure.uomId` points to a unit where one fits, such as `VLIQ_cup`, `WT_g`, `OTH_ea`. The arithmetic does not use `UomConversion` (§8.3) |
 | `mantle.record.RecordContent`, `RecordLinkType` | photos and files of a recipe; needs a registration with a `visibleService` that applies the household and audience |
-| `mantle.record.RecordTagDefinition`, `RecordTag` | recipe tags; the vocabulary already belongs to one organization. a household has a rule of its own (below): who may change a recipe makes tags on it, and it starts with none |
+| `mantle.record.RecordTagDefinition`, `RecordTag` | recipe tags; the vocabulary already belongs to one organization. A household has a rule of its own (below): who may change a recipe makes tags on it, and it starts with none |
 | `mantle.party.Party` | people; the optional contact of a store or a restaurant. A person's food notes, meals and favorites go along when two contacts are merged and when a place without an account gets one (`PartyMerge.js`, `takePlace` in `Household.js`) |
 | `mantle.work.calendar.CalendarProjection` | the Meals calendar layer |
 | `mantle.facility.Facility` | only as an optional link of a pantry place. A household has places without setting up its home in Home & Auto |
@@ -656,11 +656,17 @@ its head says what an app answers and calls). Nothing of a business's tags reach
   that it is for the household. Others read the name of somebody's own tag on a record that they find, and nowhere else.
 - **On a record that everybody finds** there are only the household's tags. One's own that is put there becomes the
   household's; when the record of somebody else is opened to all, a tag of that name takes the place of one's own there.
+- **While its writer finds the record.** Somebody's own tag is on the record of another for as long as they find it. Then
+  it is an own tag of whose record it is, by the name it has at that moment (the household's, where the record is the
+  household's). Nothing that its writer does to theirs later reaches it, and nobody tells them.
+- **One tag of a name** in what a person sees: the household's in the place of their own. Case, width and characters that
+  nobody sees make no other name.
 - **Who may.** To put a tag on or take it off: who may change the record. To rename, merge, share or delete: of one's own
   its owner alone, of the household's who made it, or who holds `HOUSEHOLD_SETTINGS_MANAGE`. A guest has no tags.
-- **Merging and deleting** reach records that one does not find. The page says so always, and never how many. A count
-  has only the records that the person finds.
-- **When somebody leaves** their own tags go with them. The household's stay.
+- **Merging and deleting** a tag of the household reach records that one does not find. The page says so always, and never
+  how many. A count has only the records that the person finds.
+- **When somebody leaves** their own tags go with their own records. On the record of another they stay, as that one's.
+  The household's stay. What they hand over or open to the household is changed before their place ends.
 
 ### 8.3 Measures and adding up
 

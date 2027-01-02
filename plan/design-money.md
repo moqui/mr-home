@@ -555,7 +555,7 @@ transaction. An audited field keeps its old value there when it is changed or cl
 that log. So Money writes no words and no account numbers into one: no name for a statement (`statementReference`), no
 account or routing number, no reason for a reversal, and for a statement that is reopened or a bank line that is ignored
 a reason from a fixed list (`noReconcileReason`). The name of a household's tag is in no log. Their own tags go as
-they leave (§3.6).
+they leave, and on an entry of somebody else stay as that one's (§3.6).
 
 When an organizer ends the membership without waiting for the person, accounts of household money pass to a holder of
 `PERSONAL_FINANCE_MANAGE`, else to another adult who sees household money; all others are closed, and nothing is
