@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="importId"/>
     <!-- each thing is added in a transaction of its own, so that one that is refused stops no other -->
     <transition name="add" method="post" begin-transaction="false">
-        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').add({importId, newPlaces, newPlacesIn, newBoxes})</script></actions>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').add({importId, newPlaces, newPlacesIn, newBoxes, addRows, leaveRows})</script></actions>
         <default-response url="../../Imported" parameter-map="{importId:importId}"/><error-response url="."/>
     </transition>
     <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').checkForm(importId)"/></actions>
@@ -33,6 +33,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="newPlacesIn"><conditional-field condition="page.missingPlacesText &amp;&amp; page.mayMakePlaces &amp;&amp; page.homeOptions.length &gt; 1" title="New places are in"><drop-down><list-options list="page.homeOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><hidden/></default-field></field>
                 <field name="boxesText"><conditional-field condition="page.missingBoxesText" title=""><label text="${page.missingBoxesText}"/></conditional-field><default-field><ignored/></default-field></field>
                 <field name="newBoxes"><conditional-field condition="page.missingBoxesText" title="What about the boxes?"><radio><list-options list="page.boxWays" key="${key}" text="${text}"/></radio></conditional-field><default-field><ignored/></default-field></field>
+                <field name="addRows"><conditional-field condition="page.likeOptions.length" title="Add these too##Import" tooltip="They may be here already"><drop-down allow-multiple="true" allow-empty="true"><list-options list="page.likeOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                <field name="leaveRows"><conditional-field condition="page.numberOptions.length" title="Leave these out##Import" tooltip="Their number is here already"><drop-down allow-multiple="true" allow-empty="true"><list-options list="page.numberOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
                 <!-- a terminal does not come to the wizard's own button of the last step -->
                 <field name="submitButton"><conditional-field condition="sri.getRenderMode() === 'tui'" title="Add them##Belongings"><submit/></conditional-field><default-field><ignored/></default-field></field>
             </form-single></widgets></section>
@@ -41,8 +43,9 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="name"><header-field title="Name"/><default-field><display/></default-field></field>
                 <field name="stateText"><header-field title="What happens"/><default-field><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
                 <field name="whyText"><header-field title="Why##Import"/><default-field><display/></default-field></field>
+                <field name="foundName"><header-field title="Already here##Belonging"/><default-field><link url="../../BelongingDetail" text="${foundName}" link-type="anchor" style="m-touch m-wrap-anywhere" condition="foundId" parameter-map="{assetId:foundId}"/></default-field></field>
                 <field name="whereText"><header-field title="Where"/><default-field><display/></default-field></field>
-                <columns type="mobile"><column><field-ref name="rowNumber"/><field-ref name="name"/><field-ref name="stateText"/><field-ref name="whyText"/></column></columns>
+                <columns type="mobile"><column><field-ref name="rowNumber"/><field-ref name="name"/><field-ref name="stateText"/><field-ref name="whyText"/><field-ref name="foundName"/></column></columns>
             </form-list>
             <label type="p" condition="page.moreText" text="${page.moreText}"/>
         </widgets></section>

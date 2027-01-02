@@ -64,7 +64,7 @@ feature("the columns are found by their names, every row is looked at, and one t
             "ID,Item,Location,Box,Category,Owner,Qty,Brand,Serial,Purchase date,Price,Plate,Remarks",
             'A1,Drill <b>x</b>,Garage,,Tool,,2,"Bore, Inc.",S-1,03/25/2024,"$1,349.50",,Keep dry',
             "A2,Hats,,Winter,,Nobody Known,,,,,,,",
-            "A3,,Garage,,,,,,,,,,",
+            "A3,,Garage,,,,,,,,,,=1+1",
             "A4,Old lamp,,,Gadgets,,,,,13/32/2024,,,",
             "A5,Van,,,Car,,,,,,,AB 123,",
             "A6,Cart,,,Tool,,,,,,,CD 456,",
@@ -91,7 +91,7 @@ feature("the columns are found by their names, every row is looked at, and one t
         states(at.look)[7].includes("Give its kind, such as Car")
         states(at.look)[8] == "No such place or box"
         states(at.look)[9].includes("stands at Garage, and not where this row says")
-        states(at.look)[10].includes("Row 2 has the same number, A1")
+        states(at.look)[10] == "Will be added: Row 2 has the same number, A1"
         states(at.look)[11].includes("“12.345” is not clear as what it cost")
         states(at.look)[12] == "Will be added"
         at.unchanged == at.before
@@ -103,13 +103,14 @@ feature("what is clear is added as the rows say, the others are named with why, 
         at.run = adds("BOB", at.look.importId)
         at.drill = named("Drill <b>x</b>")
         at.result = done("BOB", at.look.importId)
-        at.left = visit("BOB", go => go.text(DONE + "/leftOut", {importId: at.look.importId}))
+        at.left = visit("BOB", go => go.file(DONE + "/leftOut", {importId: at.look.importId}))
         at.again = adds("BOB", at.look.importId)
         at.source = inAuto("BOB", () => pages.checkForm(at.look.importId)).failure
     },
     then() {
         at.run.error == ""
-        count() == at.before + 4
+        count() == at.before + 5
+        !!named("Saw")
         at.drill.facilityId == at.garage
         at.drill.classEnumId == "AsClsTool"
         at.drill.serialNumber == "S-1"
@@ -119,9 +120,16 @@ feature("what is clear is added as the rows say, the others are named with why, 
         isVehicle(named("Van").classEnumId)
         !!named("=SUM(A1)")
         !named("Hose")
-        at.result.countList[0].words == "4 things are added."
-        at.result.leftList.length == 7
+        at.result.countList[0].words == "5 things are added."
+        at.result.leftList.length == 6
         at.run.page.includes("Drill") == false
+        // the file of those left out: as they were, with why, and nothing in it that a spreadsheet would calculate
+        at.left.replace("\ufeff", "").startsWith("ID,Item,Location")
+        at.left.split("\r\n")[0].endsWith("Why it was left out")
+        at.left.includes("A7,Tent,Cellar")
+        at.left.includes("'=1+1")
+        !/(^|,)"?=1/m.test(at.left)
+        rows("ironstone.home.BelongingImport", {importId: at.look.importId})[0].sourceText == null
         at.again.error == ""
         at.source == "Choose the file first."
     }
@@ -129,7 +137,9 @@ feature("what is clear is added as the rows say, the others are named with why, 
 
 feature("the same file again adds nothing twice and changes nothing, also with other words in a row that has a number", {
     when() {
-        const changed = at.list.map(line => line.replace("A2,Hats,", "A2,Woolen hats,").replace(",13/32/2024,", ",12/31/2024,"))
+        const changed = at.list.map(line =>
+            line.replace("A2,Hats,,Winter", "A2,Hats,Garage,").replace(",13/32/2024,", ",12/31/2024,")
+        )
         at.second = looks("BOB", file(...changed))
         at.secondRun = adds("BOB", at.second.importId)
         // a list without numbers: two rows that say the same are two things, and the list again is none
@@ -144,7 +154,6 @@ feature("the same file again adds nothing twice and changes nothing, also with o
         states(at.second)[2] == "Here already"
         states(at.second)[3] == "Here already"
         states(at.second)[5].includes("Will be added")
-        !named("Woolen hats")
         things().filter(row => row.assetName === "Hats").length == 1
         !!named("Old lamp")
         at.chairs.join() == "2,2"
@@ -197,6 +206,7 @@ feature(
             at.euros = looks("BOB", file("Name;Price;Bought on", "Vase;1.234,50 €;25.3.2024"), {}, {currencyUomId: "EUR"})
             adds("BOB", at.euros.importId)
             at.none = visit("BOB", go => go.post(IMPORT + "File/save", {listText: " "}).error || "")
+            at.noCurrency = looks("BOB", file("Name,Price", "Bell,5"), {}, {currencyUomId: ""})
         },
         then() {
             at.pasted[0] == ""
@@ -204,6 +214,7 @@ feature(
             at.pasted[2] == ""
             named("Pasted <i>bowl</i>").facilityId == at.garage
             at.none.includes("Choose the file first")
+            at.noCurrency.error.includes("Say in which currency the prices are")
             at.euros.values.decimal == "comma"
             at.euros.values.dayOrder == "dmy"
             named("Vase").acquireCost == 1234.5

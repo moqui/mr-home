@@ -1,7 +1,7 @@
-// How a list of belongings is read (service/ironstone/home/BelongingImport.js linesOf, tableOf, dayOf, priceOf): what stands between the cells, quotes that are never closed, other letters, the limits, and
+// How a list of belongings is read (service/ironstone/home/BelongingImportFile.js): what stands between the cells, quotes that are never closed, other letters, the limits, and
 // days and amounts as others write them. What is done with it is in HomeBelongingImport.spec.js.
 // Run: ./moq test mr-home --spec HomeImportFiles
-const pages = ec.resource.script("component://mr-home/service/ironstone/home/BelongingImport.js")
+const pages = ec.resource.script("component://mr-home/service/ironstone/home/BelongingImportFile.js")
 const cellsOf = source =>
     pages
         .linesOf(source)
@@ -41,13 +41,21 @@ feature("a file that is too long, too wide or has no rows is refused in words", 
         this.most = pages.tableOf("Name\n" + "x\n".repeat(pages.MOST_ROWS)).rowList.length
         this.wide = said(() => pages.tableOf("a,".repeat(200) + "\nx"))
         this.empty = said(() => pages.tableOf("Name,Place\n\n"))
-        this.broken = said(() => pages.tableOf("Name\n" + ('"' + "x".repeat(20010) + "\n").repeat(60)))
+        // all in one cell, in quotes and with quotes in it
+        const began = Date.now()
+        this.huge = said(() => pages.tableOf('Name,Notes\nSaw,x\nAxe,"' + 'a ""b'.repeat(400000) + '"'))
+        this.hugeWord = said(() => pages.tableOf("Name,Notes\nSaw,x\nAxe," + "a".repeat(2000000)))
+        this.took = Date.now() - began
+        this.broken = said(() => pages.tableOf("Name\n" + ('"x\n' + ("y".repeat(11000) + "\n").repeat(2)).repeat(60)))
     },
     then() {
         this.long.includes("too many rows")
         this.most == pages.MOST_ROWS
         this.wide.includes("too many columns")
         this.empty.includes("under it a line for each thing")
+        this.hugeWord.includes("Row 3 has a cell with more than 20000 letters")
+        this.huge != ""
+        this.took < 2000
         this.broken.includes("quotes are not closed")
     }
 })
@@ -76,5 +84,25 @@ feature("days and amounts are read as the file writes them, and what is not clea
         this.days.map(String).join() == "2024-03-05,2024-03-05,2024-03-05,2024-03-05,null,null"
         this.american == "2024-03-05"
         this.prices.map(String).join() == "1234.50 USD,1234.50 USD,1234.50 EUR,12 CHF,null,null,null"
+    }
+})
+
+feature("names are one without case, signs and the accents of Latin letters, and a mark that makes another letter counts", {
+    when() {
+        this.same = [
+            ["Café-Table", "cafe table"],
+            ["Ｇａｒａｇｅ", "garage"],
+            ["Łódź", "łodz"]
+        ].map(([one, two]) => pages.key(one) === pages.key(two))
+        this.other = [
+            ["カラス", "ガラス"],
+            ["कमरी", "कमरा"],
+            ["й", "и"],
+            ["ハハ", "パパ"]
+        ].map(([one, two]) => pages.key(one) === pages.key(two))
+    },
+    then() {
+        this.same.join() == "true,true,true"
+        this.other.join() == "false,false,false,false"
     }
 })

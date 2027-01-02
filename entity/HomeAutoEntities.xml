@@ -33,4 +33,34 @@ along with this software (see the LICENSE.md file). If not, see
             <moqui.basic.Enumeration description="Fuel per distance" enumId="HeuPerDistance" enumTypeId="HomeEnergyUse" sequenceNum="2"/>
         </seed-data>
     </entity>
+    <entity entity-name="BelongingImport" package="ironstone.home" cache="never" generic-access="none">
+        <description>A list of belongings that a user brings into a household (plan/design-home-auto.md §6.5): what is kept of it between the steps and, once its things are added, for a week, when the job clean_BelongingImports
+            deletes it. It is its user's own. Read and written by service/ironstone/home/BelongingImport.js and BelongingImportRun.js alone.</description>
+        <field name="importId" type="id-long" is-pk="true"/>
+        <field name="organizationPartyId" type="id"/>
+        <field name="userId" type="id"/>
+        <field name="createdDate" type="date-time"/>
+        <field name="fileName" type="text-medium"/>
+        <field name="rowCount" type="number-integer"/>
+        <field name="sourceText" type="text-very-long"><description>The text of the file, until its things are added</description></field>
+        <field name="draftText" type="text-very-long"><description>What was said of its columns, as JSON</description></field>
+        <field name="choicesText" type="text-very-long"><description>What was chosen for its rows as the things began to be added, as JSON</description></field>
+        <field name="runKey" type="id-long"><description>Of the run that adds its things; another that goes on with them has another</description></field>
+        <field name="finishedDate" type="date-time"/>
+        <field name="resultText" type="text-very-long"><description>The rows that were left out and why, as JSON</description></field>
+        <relationship type="one" title="Organization" related="mantle.party.Party" short-alias="organization"><key-map field-name="organizationPartyId" related="partyId"/></relationship>
+        <relationship type="one" related="mantle.party.HouseholdProfile" short-alias="profile" filter-through="all"/>
+        <relationship type="one-nofk" related="moqui.security.UserAccount"/>
+        <index name="HOME_BELONGING_IMPORT_OWN"><index-field name="organizationPartyId"/><index-field name="userId"/></index>
+    </entity>
+    <entity entity-name="BelongingImportThing" package="ironstone.home" cache="never" generic-access="none">
+        <description>A thing that came into the household by a BelongingImport, written down as it is added</description>
+        <field name="importId" type="id-long" is-pk="true"/>
+        <field name="assetId" type="id" is-pk="true"/>
+        <field name="rowNumber" type="number-integer"/>
+        <field name="revision" type="text-short"><description>The revision of the thing as it was added: with another one it was changed since</description></field>
+        <field name="addedDate" type="date-time"/>
+        <relationship type="one" related="ironstone.home.BelongingImport" filter-through="all"/>
+        <relationship type="one-nofk" related="mantle.product.asset.Asset"/>
+    </entity>
 </entities>

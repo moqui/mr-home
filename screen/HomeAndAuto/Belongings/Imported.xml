@@ -23,23 +23,34 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').takeBack(importId)</script></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
+    <!-- each thing is added in a transaction of its own -->
+    <transition name="goOn" method="post" begin-transaction="false">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').add({importId})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="forget" method="post">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').forget(importId)</script></actions>
+        <default-response url="../Import/File" parameter-map="{importId:null}"/><error-response url="."/>
+    </transition>
     <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').done(importId)"/></actions>
     <widgets>
         <container style="row items-center q-col-gutter-sm q-mb-sm">
-            <container style="col-12 col-sm"><label type="h5" text="The list is brought in"/><label type="div" style="m-muted m-wrap-anywhere" text="${page.fileName}" condition="page.fileName"/></container>
+            <container style="col-12 col-sm"><label type="h5" text="${page.title}" condition="page.title"/><label type="div" style="m-muted m-wrap-anywhere" text="${page.fileName}" condition="page.fileName"/></container>
             <container style="col-12 col-sm-auto row q-gutter-sm">
                 <link url="../Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" btn-type="primary" style="m-touch" parameter-map="{facilityId:null, containerId:null}"/>
                 <link url="../Import/File" text="Another file" icon="sym_o_upload_file" link-type="anchor-button" style="m-touch" parameter-map="{importId:null}"/>
+                <link url="goOn" text="Go on##Import" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.isBegun" parameter-map="{importId:importId}"/>
                 <link url="takeBack" text="Take it back" icon="sym_o_undo" link-type="hidden-form" style="m-touch" condition="page.mayTakeBack" confirmation="${page.takeBackText}" parameter-map="{importId:importId}"/>
             </container>
         </container>
         <label type="p" condition="page.failure" text="${page.failure}"/>
         <section name="ImportDone" condition="!page.failure"><widgets>
+            <label type="p" condition="page.begunText" text="${page.begunText}"/>
             <section-iterate name="DoneCounts" list="page.countList" entry="each"><widgets><label type="p" text="${each.words}"/></widgets></section-iterate>
             <section name="LeftOut" condition="page.hasLeft"><widgets>
                 <container style="row items-center q-gutter-sm"><label type="h6" text="Left out"/>
                     <link url="leftOut" url-type="transition" text="Save these rows as a file" icon="sym_o_download" link-type="anchor-button" style="m-touch" parameter-map="{importId:importId}"/></container>
-                <label type="p" text="Put them right in the file and bring it in. The whole list again does no harm either: what is here already is not added twice."/>
+                <label type="p" text="Put them right in the file and bring it in. If you bring in the whole list again, what it added before is known again. Where that is not sure, you are asked."/>
                 <form-list name="LeftRows" list="page.leftList" skip-form="true" paginate="false">
                     <field name="rowNumber"><header-field title="Row"/><default-field><display/></default-field></field>
                     <field name="name"><header-field title="Name"/><default-field><display/></default-field></field>
@@ -48,6 +59,8 @@ along with this software (see the LICENSE.md file). If not, see
                 </form-list>
                 <label type="p" condition="page.moreText" text="${page.moreText}"/>
             </widgets></section>
+            <label type="p" style="m-muted" text="What was added can be taken back for a day. The rest of this page is deleted after 7 days, or now if you say so. The things stay."/>
+            <link url="forget" text="Delete this page" icon="sym_o_delete" link-type="hidden-form" style="m-touch" confirmation="Delete it? The rows that were left out are deleted with it, and you cannot take back all at once any more. The things stay." parameter-map="{importId:importId}"/>
         </widgets></section>
     </widgets>
 </screen>

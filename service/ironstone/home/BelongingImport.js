@@ -4,33 +4,39 @@
 // Who may add belongings in the household in use may bring some in; the steps ask it, and Mantle asks it again for each thing. What a thing cost is taken from who may see that, and is no column for
 // anybody else. Nothing is looked up outside.
 //
-// A thing that came from a file keeps in its operationKey which row it was: by the row's number in the old list, where a column has one, and by all that the row says. A row that is in the
-// household already adds nothing and changes nothing, whoever brings the file again, as somebody may have put right here what the file still has wrong.
+// A row that is in the household already, from a list before (BelongingImportMatch.js), adds nothing and changes nothing, whoever brings the list again, as somebody may have put right here what the
+// file still has wrong. One that may be there is left out until the person says otherwise.
 //
-// Between the steps the file and what was chosen are in the user's own folder for this household, one file at a time. Its text goes as soon as the things are added. CC0 plus patent grant.
+// An import is a record of the user's own (ironstone.home.BelongingImport), which no page shows anybody else: the text of the file until its things are added, what was chosen, and then the rows that
+// were left out. Each thing is added in a transaction of its own, in which it is written down as the import's (BelongingImportThing), so that after a break it is known what there is: another press
+// goes on from there, and stops a run that still goes. The job clean_BelongingImports deletes what is a week old. CC0 plus patent grant.
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const {text, unique} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const calls = ec.resource.script("component://framework/service/org/moqui/admin/AdminCalls.js")
 const belongings = ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
 const meters = ec.resource.script("component://mr-mantle/service/mantle/product/BelongingMeters.js")
 const access = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
-const {says, list, part, ofPage, tree, pathOf, counted} = ec.resource.script(
+const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
+const {says, list, part, ofPage, tree, pathOf, counted, todayHere} = ec.resource.script(
     "component://mr-home/service/ironstone/home/PlacePages.js"
 )
 const pages = ec.resource.script("component://mr-home/service/ironstone/home/BelongingPages.js")
 const numbers = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
+const files = ec.resource.script("component://mr-home/service/ironstone/home/BelongingImportFile.js")
+const {key, exact, nameKey, indexed, textOf, pasted, tableOf, charsetOptions, PARTED, dayOf, priceOf, isMoney, MOST_ROWS} = files
+const {drop, isOld, thingsOf, IMPORT} = ec.resource.script("component://mr-home/service/ironstone/home/BelongingImportRun.js")
+const {signOf, match} = ec.resource.script("component://mr-home/service/ironstone/home/BelongingImportMatch.js")
 const csv = () => ec.resource.script("component://mr-mantle/service/mantle/product/CatalogCsv.js")
 const BELONGINGS = "mantle.product.BelongingServices."
-const PLACES = "mantle.facility.PlaceServices."
 const L = words => ec.l10n.localize(words)
-const here = () => ec.context.get("householdPartyId")
-const [MOST_BYTES, MOST_ROWS, MOST_COLUMNS] = [2 * 1024 * 1024, 1000, 100]
+const SERVICES = "ironstone.home.BelongingImportServices."
+// of the page, or of the request in a service
+const here = () => ec.context.get("householdPartyId") || access.household()
 // what the user may do is asked anew by each step
 const fail = (words, values = {}) => ec.message.addError(says(words, values))
 const mayImport = () => !!here() && [belongings.VIEW, belongings.EDIT].every(permission => access.hasIn(permission, here()))
 const seesValue = () => access.hasIn("HOUSEHOLD_VALUE_VIEW", here())
 const mayMakePlaces = () => access.hasIn("FACILITY_EDIT", here())
-const sha = words => ec.resource.digestText(words, "sha256")
 
 // ===== what a column can be =====
 // name: [title, what such a column is often called]
@@ -58,13 +64,6 @@ const TARGETS = {
 }
 const OF_PRICE = ["acquireCost", "acquireCostUomId"]
 const targets = () => Object.keys(TARGETS).filter(name => seesValue() || !OF_PRICE.includes(name))
-// A name of a column or a word of a list, as it is compared: no case, accents, signs or blanks
-const key = words =>
-    text(words)
-        .normalize("NFD")
-        .replace(/\p{M}/gu, "")
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}]/gu, "")
 // The columns that are known by their names: {name of the field: column}, each column once
 function guessed(headers) {
     const keys = headers.map(key)
@@ -87,219 +86,93 @@ function guessed(headers) {
     return mapping
 }
 
-// ===== the file =====
-const CHARSETS = {
-    UTF8: ["UTF-8", "UTF-8, as most programs write it"],
-    WESTERN: ["WINDOWS-1252", "Windows, Western Europe and America"],
-    CENTRAL: ["WINDOWS-1250", "Windows, Central Europe"],
-    CYRILLIC: ["WINDOWS-1251", "Windows, Cyrillic"],
-    MAC: ["MACINTOSH", "An older Mac"],
-    UTF16: ["UTF-16", "UTF-16"]
-}
-const charsetOptions = () => [
-    {key: "", text: L("Find out from the file")},
-    ...Object.entries(CHARSETS).map(([id, [, words]]) => ({key: id, text: L(words)}))
-]
-const TOO_LARGE = "That file is too large. It may have ${size} MB. Split it, and bring in the parts."
-const NO_CSV = "Choose a CSV file. A program for spreadsheets saves one by Save as or Export."
-// The text of an upload, or null where it is refused. Where nothing is chosen, what is no UTF-8 is taken for what Windows wrote
-function textOf(file, chosen) {
-    if (Number(file.size) > MOST_BYTES) return void fail(TOO_LARGE, {size: 2})
-    const stream = file.getInputStream()
-    let bytes
-    try {
-        bytes = stream.readAllBytes()
-    } finally {
-        stream.close()
-    }
-    const begins = signs => signs.every((sign, at) => (bytes[at] & 255) === sign)
-    const isWide = begins([255, 254]) || begins([254, 255])
-    const {validUtf8} = ec.resource.script("component://framework/service/org/moqui/admin/DataTransferLib.js")
-    const [characterSet] = CHARSETS[chosen] || (isWide || validUtf8(bytes) ? CHARSETS.UTF8 : CHARSETS.WESTERN)
-    // a spreadsheet or another archive
-    const words = begins([80, 75, 3, 4])
-        ? null
-        : ec.service
-              .sync()
-              .name("mantle.party.ContactImportServices.read#ContactFileText")
-              .parameters({contactFile: file, characterSet})
-              .call()?.text
-    if (ec.message.hasError()) return null
-    // no list has these signs, and a picture, a PDF and a spreadsheet do
-    if (words == null || /[\u0000-\u0008\u000e-\u001f]/.test(words)) return void fail(NO_CSV)
-    return String(words)
-}
-const pasted = words => (words.length > MOST_BYTES ? void fail(TOO_LARGE, {size: 2}) : String(words))
-// What stands between the cells: what the line with the names has most of, outside of quotes
-function separatorOf(line) {
-    const outside = line.replace(/"[^"]*"/g, "")
-    return [",", ";", "\t", "|"].map(sign => [sign, outside.split(sign).length]).sort((a, b) => b[1] - a[1])[0][0]
-}
-// A text in quotes that goes on for longer than this was never closed
-const MOST_QUOTED = 20000
-const MOST_UNCLOSED = 50
-// The lines of a CSV that say something: {lines: [{rowNumber, cells}], isOver}. rowNumber is that of a spreadsheet. A quote that is never closed, as in 24" wide, is a sign like any other, so that one
-// such line takes no others with it
-function linesOf(source) {
-    const named = /^sep=(.)\r?\n/i.exec(source)
-    const start = named ? named[0].length : 0
-    const separator = named ? named[1] : separatorOf(source.slice(0, 20000).split(/\r?\n|\r/, 1)[0])
-    const lines = []
-    let [cells, cell, rowNumber, unclosed] = [[], "", named ? 2 : 1, 0]
-    // where the quote opened, or -1
-    let opened = -1
-    const literal = new Set()
-    const endCell = () => {
-        cells.push(cell)
-        cell = ""
-    }
-    const endLine = () => {
-        endCell()
-        if (cells.some(each => each.trim())) lines.push({rowNumber, cells})
-        rowNumber++
-        cells = []
-    }
-    for (let at = start; at <= source.length && lines.length <= MOST_ROWS + 1; at++) {
-        const sign = source[at]
-        if (opened >= 0) {
-            if (sign === '"' && source[at + 1] === '"') {
-                cell += '"'
-                at++
-            } else if (sign === '"') opened = -1
-            else if (sign === undefined || cell.length > MOST_QUOTED) {
-                // back to where it opened
-                if (++unclosed > MOST_UNCLOSED) return {lines: [], isBroken: true}
-                literal.add(opened)
-                at = opened - 1
-                opened = -1
-                cell = ""
-            } else cell += sign
-        } else if (sign === '"' && !cell.trim() && !literal.has(at)) {
-            opened = at
-            cell = ""
-        } else if (sign === separator) endCell()
-        else if (sign === "\n" || sign === "\r") {
-            if (sign === "\r" && source[at + 1] === "\n") at++
-            endLine()
-        } else if (sign !== undefined) cell += sign
-    }
-    if (cell || cells.length) endLine()
-    return {lines, isOver: lines.length > MOST_ROWS + 1}
-}
-// {headers, rowList: [{rowNumber, cells}]} of a text, or null where it is refused. An apostrophe that an export put before a sign by which a spreadsheet would count is taken off: what is read is
-// text and counts nothing, here or later
-function tableOf(source) {
-    const {lines, isOver, isBroken} = linesOf(source)
-    if (isBroken) return void fail("The file cannot be read: too many of its quotes are not closed.")
-    if (isOver)
-        return void fail("That file has too many rows. It may have ${count}. Split it, and bring in the parts.", {
-            count: MOST_ROWS
-        })
-    if (lines.length < 2)
-        return void fail("The file needs a first line with the names of its columns, and under it a line for each thing.")
-    const {unguarded} = csv()
-    const [first, ...rest] = lines
-    if (first.cells.length > MOST_COLUMNS)
-        return void fail("That file has too many columns. It may have ${count}.", {count: MOST_COLUMNS})
-    const headers = first.cells.map(
-        (each, at) => unguarded(each).trim().slice(0, 100) || says("Column ${number}", {number: at + 1})
-    )
-    return {
-        headers,
-        rowList: rest.map(({rowNumber, cells}) => ({
-            rowNumber,
-            cells: cells.slice(0, headers.length).map(each => unguarded(each).trim())
-        }))
-    }
-}
-
-// ===== what is kept between the steps =====
-// One for each person and household, in the person's own folder. An address names it (importId), so that a page of an earlier one is told so. A terminal goes from step to step without what an answer
-// names, and means the one that is there
-const folder = () => `dbresource://ironstone/HomeBelongingImport/${here()}/${ec.user.userId}`
-// The files are the user's own by their place, whatever they may do with other resources
-function unchecked(body) {
-    const wasOn = !ec.artifactExecution.disableAuthz()
-    try {
-        return body()
-    } finally {
-        if (wasOn) ec.artifactExecution.enableAuthz()
-    }
-}
-const fileAt = name => ec.resource.getLocationReference(`${folder()}/${name}`)
-const removeFile = name => {
-    const file = fileAt(name)
-    if (file.getExists()) file.delete()
-}
-// The import that the page is of, or null
+// ===== what is kept of an import =====
+const ownOf = importId =>
+    lib.find(IMPORT, {organizationPartyId: here(), userId: ec.user.userId, ...(text(importId) ? {importId: text(importId)} : {})})
+// The user's own import that the page is of: its record, draft (what was chosen) and result (of one that is done), or null. With no id the last one, as a terminal goes from step to step without what an
+// answer names. isBegun: things were added, or are being added now
 function kept(importId) {
     if (!mayImport()) return null
-    return unchecked(() => {
-        const found = fileAt("import.json")
-        const draft = found.getExists() ? JSON.parse(found.getText() || "{}") : {}
-        return draft.importId && [draft.importId, ""].includes(text(importId)) ? draft : null
-    })
+    const [row] = Array.from(ownOf(importId).orderBy("-createdDate,-importId").limit(1).useCache(false).list())
+    if (!row || isOld(row)) return null
+    return {
+        ...{
+            importId: row.importId,
+            fileName: row.fileName,
+            rowCount: Number(row.rowCount),
+            runKey: row.runKey,
+            source: row.sourceText
+        },
+        touchedDate: row.lastUpdatedStamp,
+        ...{isBegun: !!row.runKey && !row.finishedDate, isDone: !!row.finishedDate},
+        draft: JSON.parse(row.draftText || "{}"),
+        result: row.resultText ? JSON.parse(row.resultText) : null
+    }
 }
-const keep = draft => unchecked(() => void fileAt("import.json").putText(JSON.stringify(draft)))
-const sourceOf = () => unchecked(() => (fileAt("source.csv").getExists() ? String(fileAt("source.csv").getText() ?? "") : ""))
+// One whose rows are still to be looked at
+function open(importId) {
+    const found = kept(importId)
+    return found && !found.isBegun && !found.isDone ? found : null
+}
+const fileAndRows = (file, count) => says(count === 1 ? "${file}, 1 row" : "${file}, ${count} rows", {file, count})
 const START = "Choose the file first."
 const gone = () => void fail("That is not there any more. Choose the file again.")
 
 // ===== step 1: the file =====
 function fileForm(importId) {
     if (!mayImport()) return {failure: L("You may not change the household's belongings")}
-    const draft = kept(importId)
-    const isHere = !!draft && !draft.result
+    const found = open(importId)
+    // the last one that was added, or began to be, for as long as it is kept
+    const [last] = Array.from(
+        ownOf().condition("runKey", "is-not-null", null).orderBy("-createdDate").limit(1).useCache(false).list()
+    )
+    const lastWords = last?.finishedDate ? "Brought in last: ${file}" : "Not all of it is added yet: ${file}"
     return {
-        nowText: isHere
-            ? says("Now: ${file}, with ${count} rows. Go on, or choose another file.", {
-                  file: draft.fileName,
-                  count: draft.rowCount
-              })
+        nowText: found
+            ? says("Now: ${file}. Go on with it, or choose another file.", {file: fileAndRows(found.fileName, found.rowCount)})
             : null,
+        lastText: last && !isOld(last) ? says(lastWords, {file: last.fileName}) : null,
+        lastId: last?.importId || null,
         charsetOptions: charsetOptions(),
-        values: {importId: isHere ? draft.importId : "", characterSet: isHere ? draft.characterSet : ""},
+        values: {importId: found ? found.importId : "", characterSet: found ? found.draft.characterSet : ""},
         limitText: says("Up to ${rows} rows and ${size} MB.", {rows: MOST_ROWS, size: 2})
     }
 }
 // listText: the lines themselves, as somebody copies them from a spreadsheet, or has them in a terminal
 function saveFile({importId, listFile, listText, characterSet}) {
     if (!mayImport()) return void fail("You may not change the household's belongings")
-    const before = kept(importId)
+    const before = open(importId)
     const hasFile = !!listFile && Number(listFile.size) > 0
-    if (!hasFile && !text(listText)) {
-        if (before && !before.result) return {importId: before.importId}
-        return void fail(START)
-    }
+    if (!hasFile && !text(listText)) return before ? {importId: before.importId} : void fail(START)
     const source = hasFile ? textOf(listFile, text(characterSet)) : pasted(listText)
     if (source == null || ec.message.hasError()) return null
     const table = tableOf(source)
     if (!table) return null
     const mapping = guessed(table.headers)
-    const draft = {
+    // one file at a time is looked at. What an earlier one has added can be taken back still
+    for (const row of Array.from(ownOf().useCache(false).list()))
+        if (isOld(row) || (!row.runKey && !row.finishedDate)) drop(row.importId)
+    const made = {
         importId: ec.user.randomString(20),
+        ...{organizationPartyId: here(), userId: ec.user.userId},
         fileName: hasFile ? text(listFile.getName()).split(/[\\/]/).pop().slice(0, 100) : L("What was pasted"),
-        characterSet: text(characterSet),
         rowCount: table.rowList.length,
-        mapping,
-        currencyUomId: seesValue() ? usualCurrency(table, mapping) : "",
-        ...waysOf(table, mapping)
+        sourceText: source,
+        draftText: JSON.stringify({
+            characterSet: text(characterSet),
+            mapping,
+            currencyUomId: seesValue() ? usualCurrency(table, mapping) : "",
+            ...waysOf(table, mapping)
+        })
     }
-    unchecked(() => {
-        removeFile("import.json")
-        fileAt("source.csv").putText(source)
-    })
-    keep(draft)
-    return {importId: draft.importId}
+    lib.uncheckedCall("create#" + IMPORT, made)
+    return {importId: made.importId}
 }
 
-// The file and what was chosen for it go. What was added stays
+// The file, what was chosen for it and the rows that were left out go. What was added stays
 function forget(importId) {
-    if (!kept(importId)) return
-    unchecked(() => {
-        removeFile("source.csv")
-        removeFile("import.json")
-    })
+    const found = kept(importId)
+    if (found) drop(found.importId)
 }
 
 // ===== how numbers and days are written =====
@@ -307,7 +180,6 @@ function forget(importId) {
 const DECIMALS = {point: [".", "1,234.50"], comma: [",", "1.234,50"]}
 const DAYS = {dmy: "Day, month, year: 31/12/2026", mdy: "Month, day, year: 12/31/2026"}
 const DATES = ["acquiredDate", "warrantyThruDate"]
-const PARTED = /^(\d{1,2})[./ -]+(\d{1,2})[./ -]+(\d{4}|\d{2})\b/
 // What the file itself says of it, and else the user's language: {decimal, dayOrder}
 function waysOf({rowList}, mapping) {
     const valuesOf = name =>
@@ -324,39 +196,6 @@ function waysOf({rowList}, mapping) {
         dayOrder: dayFirst !== monthFirst ? (dayFirst ? "dmy" : "mdy") : isAmerican() ? "mdy" : "dmy"
     }
 }
-// A day of the file as yyyy-MM-dd, or null. What comes after it, as a time, does not count
-function dayOf(value, dayOrder) {
-    const words = text(value)
-    const whole = /^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?!\d)/.exec(words)
-    const parted = whole ? null : PARTED.exec(words)
-    if (!whole && !parted) return null
-    const [first, second] = parted ? [parted[1], parted[2]] : []
-    const [year, month, day] = whole ? whole.slice(1) : [parted[3], ...(dayOrder === "mdy" ? [first, second] : [second, first])]
-    const full = year.length === 2 ? (Number(year) < 70 ? "20" : "19") + year : year
-    const said = [full, month.padStart(2, "0"), day.padStart(2, "0")].join("-")
-    try {
-        return lib.addDays(said, 0) === said ? said : null
-    } catch (_) {
-        return null
-    }
-}
-// {amount, uomId} of what something cost, or null. A sign or a code beside the number is that of the currency, or the amount is not clear
-function priceOf(value, decimal, uomId) {
-    const words = text(value).replace(/(\d)['’](?=\d{3})/g, "$1")
-    const code = /^([A-Z]{3})\s*(?=[\d-])|(?<=\d)\s*([A-Z]{3})$/.exec(words)
-    const said = code ? code[1] || code[2] : uomId
-    let rest = code ? words.replace(code[0], "") : words
-    const sign = /[^\d.,'’\s\u00a0\u202f-]+/.exec(rest)?.[0]
-    if (sign) {
-        const own = said ? ec.l10n.formatCurrency(1, said).replace(/[\d.,\s\u00a0\u202f]/g, "") : ""
-        if (sign !== own && !(own.endsWith("$") && sign === "$")) return null
-        rest = rest.replace(sign, "")
-    }
-    const amount = numbers.plain(rest.trim(), decimal)
-    if (!amount) return null
-    return {amount, uomId: said}
-}
-
 // The currency that the household counts in, or that the sign beside the first price says where only one has it
 const SIGNS = {"€": "EUR", "£": "GBP"}
 function usualCurrency({rowList}, {acquireCost}) {
@@ -369,9 +208,10 @@ const isAmerican = () => /^en(_US|$)/.test(text(ec.user.locale).replace("-", "_"
 // ===== step 2: the columns =====
 const isColumn = (at, headers) => /^\d{1,3}$/.test(text(at)) && Number(at) < headers.length
 function columnsForm(importId) {
-    const draft = kept(importId)
-    const table = draft && !draft.result ? tableOf(sourceOf()) : null
+    const found = open(importId)
+    const table = found ? tableOf(found.source) : null
     if (!table) return {failure: L(START)}
+    const {draft} = found
     const {headers, rowList} = table
     const samples = headers.map((_, at) => {
         const some = unique(rowList.map(({cells}) => text(cells[at])))
@@ -389,9 +229,9 @@ function columnsForm(importId) {
         decimalOptions: Object.entries(DECIMALS).map(([id, [, words]]) => ({key: id, text: words})),
         dayOptions: Object.entries(DAYS).map(([order, words]) => ({key: order, text: L(words)})),
         currencyOptions: seesValue() ? pages.currencies(draft.currencyUomId).filter(row => row.key) : [],
-        fileText: says("${file}: ${count} rows", {file: draft.fileName, count: rowList.length}),
+        fileText: fileAndRows(found.fileName, rowList.length),
         values: {
-            importId: draft.importId,
+            importId: found.importId,
             decimal: draft.decimal,
             dayOrder: draft.dayOrder,
             fileCurrencyUomId: draft.currencyUomId || "",
@@ -406,9 +246,10 @@ function columnsForm(importId) {
 }
 // columns: {name of the field: column}, as the form has them
 function saveColumns({importId, columns, decimal, dayOrder, currencyUomId}) {
-    const draft = kept(importId)
-    const table = draft && !draft.result ? tableOf(sourceOf()) : null
+    const found = open(importId)
+    const table = found ? tableOf(found.source) : null
     if (!table) return ec.message.hasError() ? undefined : gone()
+    const {draft} = found
     const mapping = Object.fromEntries(
         targets()
             .filter(name => isColumn(columns[name], table.headers))
@@ -417,28 +258,28 @@ function saveColumns({importId, columns, decimal, dayOrder, currencyUomId}) {
     if (mapping.assetName === undefined) return void fail("Say which column has the names of the things.")
     if (mapping.acquireCost !== undefined && mapping.acquireCostUomId === undefined && !text(currencyUomId))
         return void fail("Say in which currency the prices are.")
-    keep({
+    const draftText = JSON.stringify({
         ...draft,
         mapping,
         decimal: Object.hasOwn(DECIMALS, text(decimal)) ? text(decimal) : draft.decimal,
         dayOrder: Object.hasOwn(DAYS, text(dayOrder)) ? text(dayOrder) : draft.dayOrder,
         currencyUomId: seesValue() ? text(currencyUomId) : ""
     })
+    lib.uncheckedCall("update#" + IMPORT, {importId: found.importId, draftText})
 }
 
 // ===== what the household has =====
 // Places by the words of a file: "Garage", or "House / Garage" where several have the name. {row}, {several} or {}
 function placeFinder() {
-    const {placeList} = tree()
+    const placeList = tree().placeList.slice()
     const byId = new Map(placeList.map(row => [row.facilityId, row]))
     const above = row => {
         const names = []
         for (let at = byId.get(row.parentFacilityId); at && names.length < 20; at = byId.get(at.parentFacilityId))
-            names.push(key(at.placeName))
+            names.push(nameKey(at.placeName))
         return names
     }
-    const byName = new Map()
-    for (const row of placeList) byName.set(key(row.placeName), (byName.get(key(row.placeName)) || []).concat(row))
+    const named = indexed(placeList, row => row.placeName)
     // those of the names before it that are around it, from the inside out
     const isIn = (row, outer) => {
         const names = above(row)
@@ -450,15 +291,15 @@ function placeFinder() {
         })
     }
     function find(words) {
-        const names = partsOf(words).map(key)
-        const whole = byName.get(key(words)) || []
-        const last =
-            names.length > 1 && !whole.length
-                ? (byName.get(names[names.length - 1]) || []).filter(row => isIn(row, names.slice(0, -1).reverse()))
-                : whole
+        const names = partsOf(words)
+        const isPath = names.length > 1
+        // the whole may be one name too, as TV/Stereo is
+        const whole = named.of(words).filter(row => !isPath || exact(row.placeName) === exact(words))
+        const inTurn = () => named.of(names.at(-1)).filter(row => isIn(row, names.slice(0, -1).map(nameKey).reverse()))
+        const last = whole.length || !isPath ? whole : inTurn()
         if (last.length > 1) return {several: last.map(row => pathOf(row, placeList)).slice(0, 4)}
         // one that is not there yet, in one of several of a name
-        const outer = !last.length && names.length > 1 ? find(partsOf(words).slice(0, -1).join(" / ")) : {}
+        const outer = !last.length && isPath ? find(names.slice(0, -1).join(" / ")) : {}
         return outer.several ? outer : {row: last[0]}
     }
     const isInside = (facilityId, outerId) => {
@@ -466,23 +307,26 @@ function placeFinder() {
             if (at.facilityId === outerId) return true
         return false
     }
-    return {find, isInside, homes: placeList.filter(row => !row.depth)}
+    // one that was made meanwhile
+    const take = row => {
+        placeList.push(row)
+        byId.set(row.facilityId, row)
+        named.add(row)
+    }
+    return {find, isInside, take, homes: placeList.filter(row => !row.depth)}
 }
 const partsOf = words =>
     text(words)
         .split(/\s*[/\\>›»·]\s*/)
         .filter(Boolean)
+// "Shed / Loft" is a loft in a shed, and "Shed Loft" is one place
+const pathKey = words => partsOf(words).map(nameKey).join("/")
 // Boxes by their number or their name: {row}, {several} or {}. "Box 12" is 12
 function boxFinder() {
     const boxList = list(part(BELONGINGS + "find#Boxes", ofPage({pageNoLimit: "true"})).out?.boxList)
-    const by = name => {
-        const found = new Map()
-        for (const row of boxList) if (row[name]) found.set(key(row[name]), (found.get(key(row[name])) || []).concat(row))
-        return found
-    }
-    const [numbered, called] = [by("boxNumber"), by("boxName")]
+    const [numbered, called] = ["boxNumber", "boxName"].map(name => indexed(boxList, row => row[name]))
     return words => {
-        const found = [numbered.get(key(words)), called.get(key(words)), numbered.get(key(bare(words)))].find(Boolean) || []
+        const found = [numbered.of(words), called.of(words), numbered.of(bare(words))].find(rows => rows.length) || []
         return found.length > 1 ? {several: found.length} : {row: found[0]}
     }
 }
@@ -492,25 +336,6 @@ function bare(words) {
     const before = [L("Box##Home"), "Box"].find(word => said.toLowerCase().startsWith(word.toLowerCase() + " "))
     return before ? said.slice(before.length + 1).trim() : said
 }
-// What came from a file before: the rows by their numbers and by what they say
-function importedBefore() {
-    const rows = Array.from(
-        belongings
-            .things(here())
-            .condition("operationKey", "like", "import:%")
-            .selectField("assetId,operationKey")
-            .useCache(false)
-            .list()
-    )
-    const [byNumber, byWords] = [new Map(), new Map()]
-    for (const row of rows) {
-        const [, number, ...words] = row.operationKey.split(":")
-        if (number) byNumber.set(number, row)
-        byWords.set(words.join(":"), row)
-    }
-    return ({number, words}) => (number && byNumber.get(number)) || byWords.get(words) || null
-}
-
 // ===== every row looked at =====
 const LONGEST = {
     assetName: 255,
@@ -524,13 +349,29 @@ const LONGEST = {
     comments: 3900
 }
 const FOR_LIFE = ["lifetime", "forlife", "life", "forever", "unlimited"]
-// {rowList, missing: {places, boxes}} of the file as it was mapped. A row is {rowNumber, cells, name, values (for store#Belonging), place, box, missingPlace, missingBox, number, words, state, problems, notes}:
-// state add, there (it is in the household already), waits (its place or box is not there yet) or left, for what is said in problems. A note says what is added otherwise than the file has it
-function looked(draft, table) {
-    const {mapping} = draft
+// What a dash says: nothing
+const isDash = words => /^[-–—]+$/.test(words)
+// {rowList, places, homes} of the file as it was mapped, without the rows that are things of this import already. A row is {rowNumber, cells, name, values (for store#Belonging), place, box, missingPlace,
+// missingBox, operationKey, found, state, problems, notes}: state add, there (it is in the household already), like (it may be), waits (its place or box is not there yet) or left, for what is said in
+// problems. A note says what is added otherwise than the file has it
+function looked({importId, draft}, table) {
+    const mapping = Object.fromEntries(targets().map(name => [name, draft.mapping[name]]))
+    const added = thingsOf(importId)
+    const addedRows = new Set(added.map(row => Number(row.rowNumber)))
     const places = placeFinder()
     const boxOf = boxFinder()
-    const before = importedBefore()
+    const cellsOf = row => name => {
+        const words = mapping[name] === undefined ? "" : text(row.cells[mapping[name]])
+        return name !== "assetName" && isDash(words) ? "" : words
+    }
+    const rows = table.rowList
+        .filter(row => !addedRows.has(row.rowNumber))
+        .map(row => ({...row, cell: cellsOf(row), sign: signOf(cellsOf(row))}))
+    match(
+        rows.filter(row => row.cell("assetName")),
+        here(),
+        added.map(row => row.assetId)
+    )
     const kinds = new Map(
         pages.kindOptions().flatMap(row => [
             [singular(key(row.text)), row.key],
@@ -539,23 +380,26 @@ function looked(draft, table) {
     )
     const people = pages.peopleOptions()
     const uoms = new Set(seesValue() ? pages.currencies().map(row => row.key) : [])
-    const seen = new Map()
     const numbersSeen = new Map()
-    const missing = {places: new Map(), boxes: new Map()}
-    const rowList = table.rowList.map(row => {
-        const cell = name => (mapping[name] === undefined ? "" : text(row.cells[mapping[name]]))
+    const rowList = rows.map(({rowNumber, cells, cell, sign, found, operationKey}) => {
         const [problems, notes, values] = [[], [], {}]
         const wrong = (words, more) => void problems.push(says(words, more))
-        const out = {rowNumber: row.rowNumber, cells: row.cells, name: cell("assetName"), values, problems, notes}
-        // which row it is
-        const said = sha(row.cells.join("\u001f")).slice(0, 40)
-        seen.set(said, (seen.get(said) || 0) + 1)
-        out.words = said + ":" + seen.get(said)
-        out.number = cell("reference") ? sha(cell("reference")).slice(0, 40) : ""
-        if (before(out)) return {...out, state: "there"}
-        if (out.number && numbersSeen.has(out.number))
-            wrong("Row ${row} has the same number, ${number}", {row: numbersSeen.get(out.number), number: cell("reference")})
-        else if (out.number) numbersSeen.set(out.number, row.rowNumber)
+        const note = (words, more) => void notes.push(says(words, more))
+        const out = {rowNumber, cells, name: cell("assetName"), values, problems, notes, found, operationKey}
+        // which one it is
+        if (found?.kind === "there") {
+            if (found.thing.isGone) note("It is no longer the household's")
+            return {...out, state: "there"}
+        }
+        const name = found && found.thing.assetName
+        if (found?.kind === "like")
+            note("It looks like “${name}”, added from a list on ${day}", {name, day: dayAdded(found.thing)})
+        if (found?.kind === "number") note("Number ${number} is already “${name}”", {number: cell("reference"), name})
+        const same = sign.number && numbersSeen.get(sign.number)
+        if (same) {
+            const say = same.name === sign.name ? wrong : note
+            say("Row ${row} has the same number, ${number}", {row: same.rowNumber, number: cell("reference")})
+        } else if (sign.number) numbersSeen.set(sign.number, {rowNumber, name: sign.name})
         // what it is
         if (!out.name) wrong("It has no name")
         for (const [name, most] of Object.entries(LONGEST)) {
@@ -625,55 +469,66 @@ function looked(draft, table) {
         out.box = box.row?.containerId || null
         if (!problems.length && placeWords && !place.row) out.missingPlace = placeWords
         if (!problems.length && boxWords && !box.row) out.missingBox = boxWords
-        for (const [kind, words] of [
-            ["places", out.missingPlace],
-            ["boxes", out.missingBox]
-        ])
-            if (words && !missing[kind].has(key(words))) missing[kind].set(key(words), words)
-        return {...out, state: problems.length ? "left" : out.missingPlace || out.missingBox ? "waits" : "add"}
+        const ready = found?.kind === "like" ? "like" : out.missingPlace || out.missingBox ? "waits" : "add"
+        return {...out, state: problems.length ? "left" : ready}
     })
-    return {
-        rowList,
-        missing: {places: Array.from(missing.places.values()), boxes: Array.from(missing.boxes.values())},
-        homes: places.homes
-    }
+    return {rowList, places}
 }
+// The places or boxes that these rows name and that are not there, each once
+const missingOf = (rows, name, keyOf) =>
+    Array.from(new Map(rows.filter(row => row[name]).map(row => [keyOf(row[name]), row[name]])).values())
 const singular = word => word.replace(/s$/, "")
-function isMoney({amount, uomId}) {
-    try {
-        const value = toDecimal(amount)
-        return value.compare(0) >= 0 && value.eq(ec.l10n.roundCurrency(value, uomId))
-    } catch (_) {
-        return false
-    }
+const dayAdded = ({receivedDate}) => {
+    const chores = ec.resource.script("component://mr-home/service/ironstone/home/Chores.js")
+    return receivedDate ? chores.dateText(zones.dayIn(receivedDate, belongings.zoneOf(here())), todayHere()) : "–"
 }
-
 // ===== step 3: what will be done =====
 const SHOWN = 100
 const STATES = {
-    add: "Will be added##Belonging",
-    there: "Here already##Belonging",
-    waits: "No such place or box",
-    left: "Left out"
+    add: ["Will be added##Belonging", "positive"],
+    like: ["May be here already", "warning"],
+    there: ["Here already##Belonging", "grey-7"],
+    waits: ["No such place or box", "warning"],
+    left: ["Left out", "negative"]
 }
-const ORDER = ["left", "waits", "add", "there"]
+const ORDER = ["left", "waits", "like", "add", "there"]
 // What becomes of a row whose place or box is not there: left out, until the person says so
 const [LEAVE, MAKE, WITHOUT] = ["leave", "make", "without"]
+const ALL = "all"
+// Rows to choose from, as the choices of a drop-down
+const rowOptions = rows => [
+    ...(rows.length > 1 ? [{key: ALL, text: L("All of them##Rows")}] : []),
+    ...rows.map(({rowNumber, name}) => ({key: String(rowNumber), text: says("Row ${row}: ${name}", {row: rowNumber, name})}))
+]
 function checkForm(importId) {
-    const draft = kept(importId)
-    if (!draft || draft.result) return {failure: L(START)}
-    if (draft.mapping.assetName === undefined) return {failure: L("Say first which column has the names of the things.")}
-    const table = tableOf(sourceOf())
+    const found = open(importId)
+    if (!found) return {failure: L(START)}
+    if (found.draft.mapping.assetName === undefined) return {failure: L("Say first which column has the names of the things.")}
+    const table = tableOf(found.source)
     if (!table) return {failure: L(START)}
-    const {rowList, missing, homes} = looked(draft, table)
-    const countOf = state => rowList.filter(row => row.state === state).length
+    const {
+        rowList,
+        places: {homes}
+    } = looked(found, table)
+    const of = state => rowList.filter(row => row.state === state)
+    const countOf = state => of(state).length
+    const unsure = [...of("waits"), ...of("like")]
+    const missing = {
+        places: missingOf(unsure, "missingPlace", pathKey),
+        boxes: missingOf(unsure, "missingBox", nameKey)
+    }
     const waysFor = (kind, mayMake) => [
         {key: LEAVE, text: L("Leave those rows out")},
         ...(mayMake ? [{key: MAKE, text: L(kind === "places" ? "Make these places" : "Make these boxes")}] : []),
         {key: WITHOUT, text: L(kind === "places" ? "Add the things without a place" : "Add the things without a box")}
     ]
     const some = names => names.slice(0, 12).join(", ") + (names.length > 12 ? ", …" : "")
-    const ordered = ORDER.flatMap(state => rowList.filter(row => row.state === state))
+    // those with something to know first
+    const ordered = ORDER.flatMap(state => [
+        ...of(state).filter(row => row.notes.length),
+        ...of(state).filter(row => !row.notes.length)
+    ])
+    const numbered = rowList.filter(row => ["add", "waits"].includes(row.state) && row.found?.kind === "number")
     const addCount = countOf("add")
     return {
         countList: [
@@ -682,6 +537,11 @@ function checkForm(importId) {
                 null,
                 "1 row names a place or a box that is not here yet.",
                 "${count} rows name a place or a box that is not here yet."
+            ]),
+            counted(countOf("like"), [
+                null,
+                "1 row looks like a thing that is here already. It is left out unless you choose it.",
+                "${count} rows look like things that are here already. They are left out unless you choose them."
             ]),
             counted(countOf("there"), [
                 null,
@@ -696,7 +556,7 @@ function checkForm(importId) {
         ]
             .filter(Boolean)
             .map(words => ({words})),
-        hasWork: addCount + countOf("waits") > 0,
+        hasWork: addCount + countOf("waits") + countOf("like") > 0,
         missingPlacesText: missing.places.length
             ? says("These places are not here yet: ${names}", {
                   names: some(missing.places.map(words => partsOf(words).join(" · ")))
@@ -709,14 +569,18 @@ function checkForm(importId) {
         placeWays: waysFor("places", mayMakePlaces() && homes.length > 0),
         boxWays: waysFor("boxes", true),
         homeOptions: homes.map(row => ({key: row.facilityId, text: row.placeName})),
-        values: {importId: draft.importId, newPlaces: LEAVE, newBoxes: LEAVE, newPlacesIn: homes[0]?.facilityId || ""},
+        likeOptions: rowOptions(of("like")),
+        numberOptions: rowOptions(numbered),
+        values: {importId: found.importId, newPlaces: LEAVE, newBoxes: LEAVE, newPlacesIn: homes[0]?.facilityId || ""},
         rowList: ordered.slice(0, SHOWN).map(row => ({
             rowNumber: row.rowNumber,
             name: row.name || "–",
-            whereText: [cellOf(row, draft, "place"), cellOf(row, draft, "box")].filter(Boolean).join(" · "),
-            stateText: L(STATES[row.state]),
-            stateColor: {add: "positive", there: "grey-7", waits: "warning", left: "negative"}[row.state],
-            whyText: [...row.problems, ...row.notes].join(". ")
+            whereText: [cellOf(row, found, "place"), cellOf(row, found, "box")].filter(Boolean).join(" · "),
+            stateText: L(STATES[row.state][0]),
+            stateColor: STATES[row.state][1],
+            whyText: [...row.problems, ...row.notes].join(". "),
+            foundId: row.found?.thing.assetId || null,
+            foundName: row.found?.thing.assetName || ""
         })),
         moreText:
             ordered.length > SHOWN
@@ -727,92 +591,124 @@ function checkForm(importId) {
                 : null
     }
 }
-const cellOf = (row, {mapping}, name) => (mapping[name] === undefined ? "" : text(row.cells[mapping[name]]))
+const cellOf = (row, {draft: {mapping}}, name) => (mapping[name] === undefined ? "" : text(row.cells[mapping[name]]))
 
 // ===== the things are added =====
 // One act of Mantle's in a transaction of its own: {out} or {failure}, as no row takes another with it
 const act = (name, parameters) => calls.read(name, ofPage(parameters), L("It could not be added"))
-// The missing places, one by one and each in the one that is named before it, or in the home that was chosen. Answers {find(words): facilityId, or null}
-function makePlaces(names, homeId) {
+// The missing places, each in the one that is named before it, or in the home that was chosen; those that are in the same one together. Answers {find(words): {facilityId, failure}}
+const AT_ONCE = 50
+function makePlaces(names, homeId, places, run) {
     const made = new Map()
-    for (const words of names) {
-        let parentFacilityId = homeId
-        let path = ""
-        for (const name of partsOf(words)) {
-            path += "/" + key(name)
-            if (!made.has(path)) {
-                const there = placeFinder().find(
-                    partsOf(words)
-                        .slice(0, path.split("/").length - 1)
-                        .join(" / ")
-                ).row
-                const {out, failure} = there
-                    ? {out: {addedList: [there]}}
-                    : act(PLACES + "add#Places", {parentFacilityId, placeList: [{placeName: name}]})
-                made.set(path, {facilityId: [...list(out?.addedList), ...list(out?.thereList)][0]?.facilityId || null, failure})
-            }
-            const {facilityId} = made.get(path)
-            if (!facilityId) break
-            parentFacilityId = facilityId
+    const paths = names.map(partsOf)
+    for (let depth = 1; paths.some(parts => parts.length >= depth); depth++) {
+        const wanted = new Map()
+        for (const parts of paths.filter(each => each.length >= depth)) {
+            const before = parts.slice(0, depth)
+            const path = pathKey(before.join("/"))
+            if (made.has(path) || wanted.has(path)) continue
+            const outer = depth === 1 ? {facilityId: homeId} : made.get(pathKey(before.slice(0, -1).join("/")))
+            const there = places.find(before.join(" / ")).row
+            if (there || !outer.facilityId) made.set(path, there ? {facilityId: there.facilityId} : outer)
+            else wanted.set(path, {path, name: before.at(-1), parentFacilityId: outer.facilityId})
         }
+        const byParent = new Map()
+        for (const row of wanted.values())
+            byParent.set(row.parentFacilityId, (byParent.get(row.parentFacilityId) || []).concat(row))
+        const make = (parentFacilityId, rows) => {
+            const {out, failure} = act(SERVICES + "add#Places", {
+                ...run,
+                parentFacilityId,
+                placeList: rows.map(row => ({placeName: row.name}))
+            })
+            // one that is refused takes no other with it
+            if (failure && rows.length > 1) return void rows.forEach(row => make(parentFacilityId, [row]))
+            const answered = [...list(out?.addedList), ...list(out?.thereList)]
+            for (const {path, name} of rows) {
+                const place = answered.find(each => exact(each.placeName) === exact(name))
+                made.set(path, {facilityId: place?.facilityId || null, failure})
+                if (place) places.take({facilityId: place.facilityId, placeName: place.placeName, parentFacilityId, depth})
+            }
+        }
+        for (const [parentFacilityId, rows] of byParent)
+            for (let from = 0; from < rows.length; from += AT_ONCE) make(parentFacilityId, rows.slice(from, from + AT_ONCE))
     }
-    const pathKey = words =>
-        partsOf(words)
-            .map(name => "/" + key(name))
-            .join("")
     return words => made.get(pathKey(words)) || {}
 }
 // The missing boxes, each where the first row that names it says. A name that is a number is the number of the box
-function makeBoxes(rows, placeOf) {
+function makeBoxes(rows, placeOf, run) {
     const made = new Map()
     const labels = ec.resource.script("component://mr-home/service/ironstone/home/BelongingLabels.js")
+    const nextNumber = () => Number(labels.nextNumber(part(BELONGINGS + "find#Boxes", ofPage({pageSize: 1})).out?.nextBoxNumber))
+    let next = null
     for (const row of rows) {
         const words = row.missingBox
         const facilityId = placeOf(row)
-        if (!words || (made.has(key(words)) && (made.get(key(words)).containerId || !facilityId))) continue
+        if (!words || (made.has(nameKey(words)) && (made.get(nameKey(words)).containerId || !facilityId))) continue
         if (!facilityId) {
-            made.set(key(words), {failure: says("There is no box “${box}”, and no row says where it stands", {box: words})})
+            made.set(nameKey(words), {failure: says("There is no box “${box}”, and no row says where it stands", {box: words})})
             continue
         }
         const number = bare(words)
         const isNumber = /^\d{1,9}$/.test(number)
-        const next = isNumber
-            ? number
-            : labels.nextNumber(part(BELONGINGS + "find#Boxes", ofPage({pageSize: 1})).out?.nextBoxNumber)
-        const {out, failure} = act(BELONGINGS + "store#Box", {facilityId, boxNumber: next, boxName: isNumber ? null : words})
-        made.set(key(words), {containerId: out?.containerId || null, facilityId, failure})
+        const store = boxNumber =>
+            act(SERVICES + "add#Box", {
+                ...run,
+                values: {facilityId, boxNumber: String(boxNumber), boxName: isNumber ? null : words}
+            })
+        next = next || nextNumber()
+        let {out, failure} = store(isNumber ? number : next)
+        // somebody made one meanwhile, or a row before it gave a box that number
+        if (failure && !isNumber) {
+            next = nextNumber()
+            ;({out, failure} = store(next))
+        }
+        if (!failure && !isNumber) next++
+        made.set(nameKey(words), {containerId: out?.containerId || null, facilityId, failure})
     }
-    return words => made.get(key(words)) || {}
+    return words => made.get(nameKey(words)) || {}
 }
-function add({importId, newPlaces, newPlacesIn, newBoxes}) {
-    const draft = kept(importId)
-    if (!draft) return gone()
+// Adds what the rows say, or goes on with that where it was interrupted. A press while it still goes on takes the work over (BelongingImportRun.js)
+function add({importId, newPlaces, newPlacesIn, newBoxes, addRows, leaveRows}) {
+    const found = kept(importId)
+    if (!found) return gone()
     // the answer of the first press was lost: what it did is shown
-    if (draft.result) return
-    // pressed twice: the second would say that all was there already
-    if (Date.now() - Number(draft.addingSince || 0) < 10 * 60000)
-        return void fail("They are being added already. Open this page again in a minute.")
-    const table = tableOf(sourceOf())
-    if (!table) return ec.message.hasError() ? undefined : gone()
-    keep({...draft, addingSince: Date.now()})
-    const {rowList, missing, homes} = looked(draft, table)
-    const home = homes.find(row => row.facilityId === text(newPlacesIn)) || homes[0]
-    const made = newPlaces === MAKE && mayMakePlaces() && home ? makePlaces(missing.places, home.facilityId) : () => ({})
-    const placeOf = row => row.place || (row.missingPlace && made(row.missingPlace).facilityId) || null
-    const waiting = rowList.filter(row => row.state === "waits")
-    const boxes = newBoxes === MAKE ? makeBoxes(waiting, placeOf) : () => ({})
-    const [addedList, leftList] = [[], rowList.filter(row => row.state === "left")]
+    if (found.isDone) return
+    if (found.draft.mapping.assetName === undefined) return void fail("Say first which column has the names of the things.")
+    const chosen = {newPlaces, newPlacesIn, newBoxes, addRows: idsOf(addRows), leaveRows: idsOf(leaveRows)}
+    const own = {importId: found.importId}
+    const {out: run, failure: refused} = act(SERVICES + "start#Import", {...own, choicesText: JSON.stringify(chosen)})
+    if (refused) return void ec.message.addError(refused)
+    if (!run.runKey) return
+    const choices = JSON.parse(run.choicesText || "{}")
+    const table = tableOf(found.source)
+    if (!table) return
+    const {rowList, places} = looked(found, table)
+    const isIn = (rows, {rowNumber}) => rows.includes(ALL) || rows.includes(String(rowNumber))
+    const leftList = rowList.filter(row => row.state === "left")
     let thereCount = rowList.filter(row => row.state === "there").length
     const leave = (row, why) => void leftList.push({...row, problems: [why]})
-    for (const row of rowList) {
-        if (!["add", "waits"].includes(row.state)) continue
+    const wanted = []
+    for (const row of rowList.filter(each => ["add", "waits", "like"].includes(each.state))) {
+        if (row.state === "like" && !isIn(choices.addRows, row)) leave(row, row.notes[0])
+        else if (row.found?.kind === "number" && isIn(choices.leaveRows, row)) leave(row, row.notes[0])
+        else wanted.push(row)
+    }
+    const home = places.homes.find(row => row.facilityId === text(choices.newPlacesIn)) || places.homes[0]
+    const made =
+        choices.newPlaces === MAKE && mayMakePlaces() && home
+            ? makePlaces(missingOf(wanted, "missingPlace", pathKey), home.facilityId, places, {...own, runKey: run.runKey})
+            : () => ({})
+    const placeOf = row => row.place || (row.missingPlace && made(row.missingPlace).facilityId) || null
+    const boxes = choices.newBoxes === MAKE ? makeBoxes(wanted, placeOf, {...own, runKey: run.runKey}) : () => ({})
+    for (const row of wanted) {
         const facilityId = placeOf(row)
-        if (row.missingPlace && !facilityId && newPlaces !== WITHOUT) {
+        if (row.missingPlace && !facilityId && choices.newPlaces !== WITHOUT) {
             leave(row, made(row.missingPlace).failure || says("There is no place “${place}”", {place: row.missingPlace}))
             continue
         }
         const box = row.missingBox ? boxes(row.missingBox) : {containerId: row.box}
-        if (row.missingBox && !box.containerId && newBoxes !== WITHOUT) {
+        if (row.missingBox && !box.containerId && choices.newBoxes !== WITHOUT) {
             leave(row, box.failure || says("There is no box “${box}”", {box: row.missingBox}))
             continue
         }
@@ -821,58 +717,85 @@ function add({importId, newPlaces, newPlacesIn, newBoxes}) {
             continue
         }
         const where = box.containerId ? {containerId: box.containerId} : facilityId ? {facilityId} : {}
-        const {out, failure} = act(BELONGINGS + "store#Belonging", {
-            ...row.values,
-            ...where,
-            operationKey: `import:${row.number}:${row.words}`
+        const {out, failure} = act(SERVICES + "add#Thing", {
+            ...{...own, runKey: run.runKey, rowNumber: row.rowNumber},
+            values: {...row.values, ...where, operationKey: row.operationKey}
         })
+        if (out?.isStopped) return
+        // somebody deleted the import meanwhile
+        if (failure && !kept(own.importId)) return gone()
         if (failure) leave(row, failure)
         else if (out.alreadyApplied) thereCount++
-        else addedList.push(out.assetId)
     }
-    keep({
-        ...{importId: draft.importId, fileName: draft.fileName, mapping: {}},
-        headers: table.headers,
-        result: {
-            ...{addedList, thereCount},
-            leftList: leftList
-                .sort((a, b) => a.rowNumber - b.rowNumber)
-                .map(({rowNumber, cells, name, problems}) => ({rowNumber, cells, name, why: problems.join(". ")}))
-        }
+    finish(own.importId, run.runKey, {
+        ...{headers: table.headers, thereCount},
+        leftList: leftList
+            .sort((a, b) => a.rowNumber - b.rowNumber)
+            .map(({rowNumber, cells, name, problems}) => ({rowNumber, cells, name, why: problems.join(". ")}))
     })
-    // from here on it is the household's, and the file is the person's own
-    unchecked(() => removeFile("source.csv"))
 }
+function finish(importId, runKey, result) {
+    const {failure} = act(SERVICES + "finish#Import", {importId, runKey, resultText: JSON.stringify(result)})
+    if (failure) ec.message.addError(failure)
+}
+const idsOf = value =>
+    (Array.isArray(value)
+        ? value
+        : list(
+              text(value)
+                  .replace(/[[\]\s]/g, "")
+                  .split(",")
+          )
+    )
+        .map(text)
+        .filter(Boolean)
 
 // ===== what was done (Imported.xml) =====
+// For so long after its last thing an import is taken to go on still
+const PAUSE = 20000
 function done(importId) {
-    const draft = kept(importId)
-    if (!draft?.result) return {failure: L(START)}
-    const {addedList, thereCount, leftList, takenBack} = draft.result
-    const stillHere = addedList.length
+    const found = kept(importId)
+    if (!found || (!found.isDone && !found.isBegun)) return {failure: L(START)}
+    const {thereCount, leftList, takenBack, isStopped} = found.result || {thereCount: 0, leftList: []}
+    const things = thingsOf(found.importId)
+    const addedCount = things.length
+    const last = Math.max(lib.ms(found.touchedDate), ...things.map(row => lib.ms(row.addedDate)))
+    const isGoing = found.isBegun && last > lib.ms(ec.user.nowTimestamp) - PAUSE
     return {
-        fileName: draft.fileName,
+        fileName: found.fileName,
+        title: L(
+            found.isBegun ? "The list is not brought in yet" : isStopped ? "The list was stopped" : "The list is brought in"
+        ),
+        isBegun: found.isBegun,
+        begunText: !found.isBegun
+            ? null
+            : isGoing
+              ? L("The things are being added. Open this page again to see how far it came.")
+              : L("It was interrupted. Go on with it: what is added already is not added again."),
         countList: [
-            counted(addedList.length, [
-                takenBack ? null : "Nothing was added.",
-                "1 thing is added.",
-                "${count} things are added."
-            ]),
+            found.isBegun
+                ? says("${count} of ${total} rows are added so far.", {count: addedCount, total: found.rowCount})
+                : counted(addedCount, [
+                      takenBack || isStopped ? null : "Nothing was added.",
+                      "1 thing is added.",
+                      "${count} things are added."
+                  ]),
             counted(thereCount, [
                 null,
                 "1 was here already, and is as it was.",
                 "${count} were here already, and are as they were."
             ]),
             counted(leftList.length, [null, "1 row was left out.", "${count} rows were left out."]),
-            counted(takenBack, [null, "1 thing was taken back.", "${count} things were taken back."])
+            counted(takenBack, [null, "1 thing was taken back.", "${count} things were taken back."]),
+            isStopped ? L("The other rows were not added.") : null
         ]
             .filter(Boolean)
             .map(words => ({words})),
-        mayTakeBack: stillHere > 0,
+        mayTakeBack: addedCount > 0,
         takeBackText:
-            stillHere === 1
-                ? L("Take it back? It is deleted.")
-                : says("Take back all ${count}? They are deleted.", {count: stillHere}),
+            addedCount === 1
+                ? L("Take it back? It is deleted, if nothing was changed since.")
+                : says("Take back all ${count}? Those that nobody has changed since are deleted.", {count: addedCount}),
         hasLeft: leftList.length > 0,
         leftList: leftList.slice(0, SHOWN).map(({rowNumber, name, why}) => ({rowNumber, name: name || "–", why})),
         moreText:
@@ -883,12 +806,15 @@ function done(importId) {
 }
 // The rows that were left out as they were in the file, with why, to put right and bring in again
 function sendLeft(importId) {
-    const draft = kept(importId)
-    if (!draft?.result?.leftList.length) return ec.web.sendError(404, L("That is not available"))
+    const result = kept(importId)?.result
+    if (!result?.leftList.length) return ec.web.sendError(404, L("That is not available"))
     const {cell} = csv()
+    const why = L("Why it was left out")
+    // the reasons of an earlier time are not sent on
+    const columns = result.headers.map((header, at) => ({header, at})).filter(({header}) => key(header) !== key(why))
     const lines = [
-        [...draft.headers, L("Why it was left out")],
-        ...draft.result.leftList.map(({cells, why}) => [...draft.headers.map((_, at) => cells[at] ?? ""), why])
+        [...columns.map(({header}) => header), why],
+        ...result.leftList.map(row => [...columns.map(({at}) => row.cells[at] ?? ""), row.why])
     ]
     ec.web.sendTextResponse(
         "\ufeff" + lines.map(row => row.map(cell).join(",")).join("\r\n") + "\r\n",
@@ -896,25 +822,27 @@ function sendLeft(importId) {
         "left-out.csv"
     )
 }
-// Each thing as AddBelonging takes one back: who added it, within a day, while nobody else has changed it and nothing is about it. The others stay, and so do places and boxes
+// Each thing that is as it was added (takeBack#Thing). The others stay, and so do places and boxes. One that is not all added yet stops with that
 function takeBack(importId) {
-    const draft = kept(importId)
-    if (!draft?.result) return gone()
-    const stays = []
+    const found = kept(importId)
+    if (!found || (!found.isDone && !found.isBegun)) return gone()
+    const own = {importId: found.importId}
+    const {out: run, failure} = found.isBegun ? act(SERVICES + "start#Import", own) : {}
+    if (failure) return void ec.message.addError(failure)
     let count = 0
-    for (const assetId of draft.result.addedList) {
-        // one that is not there has been taken back by itself
-        const {failure} = act(BELONGINGS + "delete#Belonging", {assetId})
-        if (!failure) count++
-        else if (part(BELONGINGS + "get#Belonging", ofPage({assetId})).out?.belonging) stays.push(assetId)
-    }
-    keep({...draft, result: {...draft.result, addedList: stays, takenBack: (draft.result.takenBack || 0) + count}})
-    if (stays.length)
+    for (const {assetId} of thingsOf(own.importId))
+        if (act(SERVICES + "takeBack#Thing", {...own, assetId}).out?.isTakenBack) count++
+    const result = kept(own.importId)?.result || {thereCount: 0, leftList: [], isStopped: true}
+    const taken = {...result, takenBack: (result.takenBack || 0) + count}
+    if (run?.runKey) finish(own.importId, run.runKey, taken)
+    else lib.uncheckedCall("update#" + IMPORT, {...own, resultText: JSON.stringify(taken)})
+    const stays = thingsOf(own.importId).length
+    if (stays)
         ec.message.addMessage(
-            counted(stays.length, [
+            counted(stays, [
                 null,
-                "1 thing stays: somebody has changed it since, or something is about it already, or it was added more than a day ago.",
-                "${count} things stay: somebody has changed them since, or something is about them already, or they were added more than a day ago."
+                "1 thing stays: you or somebody else has changed it since, or something is about it already, or it was added more than a day ago.",
+                "${count} things stay: you or somebody else has changed them since, or something is about them already, or they were added more than a day ago."
             ]),
             "warning"
         )
@@ -923,5 +851,5 @@ function takeBack(importId) {
 
 ;({
     ...{fileForm, saveFile, columnsForm, saveColumns, forget, checkForm, add, done, sendLeft, takeBack},
-    ...{linesOf, tableOf, guessed, dayOf, priceOf, TARGETS, MOST_ROWS}
+    ...{guessed, TARGETS}
 })

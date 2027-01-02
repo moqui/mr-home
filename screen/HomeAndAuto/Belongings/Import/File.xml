@@ -31,13 +31,15 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="ImportFile" condition="!page.failure"><widgets><container-box><box-header title="Which file?"/><box-body>
             <label type="p" text="A spreadsheet or another program for lists saves a CSV file. Its first line has the names of the columns, and each line after it is one thing."/>
             <label type="p" style="text-weight-bold" condition="page.nowText" text="${page.nowText}"/>
+            <section name="LastImport" condition="page.lastText"><widgets><container style="row items-center q-gutter-sm q-mb-sm"><label type="span" style="m-wrap-anywhere" text="${page.lastText}"/>
+                <link url="../../Imported" text="What became of it" icon="sym_o_history" link-type="anchor-button" style="m-touch" parameter-map="{importId:page.lastId}"/></container></widgets></section>
             <form-single name="ImportFileForm" transition="save" map="page.values">
                 <field name="importId"><default-field><hidden/></default-field></field>
                 <field name="listFile"><default-field title="CSV file" tooltip="${page.limitText}"><file accept=".csv,.txt,text/csv,text/plain"/></default-field></field>
                 <field name="listText"><default-field title="Or paste the list" tooltip="Its lines as you copy them in a spreadsheet, with the names of the columns first"><text-area rows="3"/></default-field></field>
                 <field name="characterSet"><default-field title="How its letters are written" tooltip="Choose one if accents and other letters look wrong in the next step"><drop-down><list-options list="page.charsetOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
             </form-single>
-            <label type="p" style="m-muted" text="Nothing is added before you have seen every row. Only you can read the file, and it is deleted when the things are added."/>
+            <label type="p" style="m-muted" text="Nothing is added before you have seen the rows. No page shows the file to anybody else. It is deleted when the things are added, and the rows that were left out 7 days after you chose the file, or sooner if you delete them. A file that you do not go on with is deleted after 7 days too."/>
             <link url="forget" text="Delete the file" icon="sym_o_delete" link-type="hidden-form" style="m-touch" condition="page.nowText" parameter-map="{importId:importId}"/>
         </box-body></container-box></widgets></section>
     </widgets>
