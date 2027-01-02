@@ -30,6 +30,9 @@ const permissionWords = {
     HOUSEHOLD_VALUE_VIEW: "see what belongings cost and are worth",
     HOUSEHOLD_ASSIST_MANAGE: "decide what Child Assist may do, once there is one",
     PARTY_LOCATION_EDIT: "change addresses on the map",
+    PERSONAL_FINANCE_VIEW: "see the household's money: the accounts and budgets that are open to every adult",
+    PERSONAL_FINANCE_RECORD: "keep accounts, private or shared, and record what comes in and goes out",
+    PERSONAL_FINANCE_OWN: "keep accounts, without seeing the household's money",
     PERSONAL_FINANCE_MANAGE: "look after the household's money"
 }
 // in the order the pages list them

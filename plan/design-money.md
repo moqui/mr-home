@@ -455,18 +455,20 @@ Each account has one owner, a member, and one audience. The words on the screen 
 
 The ids are those of the shared audiences ([`HC-AUDIENCE`](design-core-apps.md)). One thing differs on purpose:
 elsewhere "household" means every member, children included. For money it means the adults who hold
-`PERSONAL_FINANCE_VIEW`, so the form says "Everyone who sees household money (2 people)", with their names. A child
-sees an account only when it names them.
+`PERSONAL_FINANCE_VIEW` (a child who was given it sees no more by it), so the form says "Everyone who sees household
+money (2 people)", with their names. A child sees an account only when it names them.
 
 One rule decides every read: **a ledger line, an entry, a bank line, a statement and a file are seen as the personal
-account they belong to is seen.** It lives in one Mantle script, `service/mantle/account/PersonalFinanceScope.js`
-(proposed), which answers the accounts the user may see, of the household in use alone. The people chosen are rows of the
-shared `mantle.party.RecordAudienceParty`, whose permission says whether they can record (`AupEdit`), written by
+account they belong to is seen.** It lives in one Mantle script, `service/mantle/account/PersonalFinanceScope.js`, which
+answers the accounts the user may see, of the household in use alone. The people chosen are rows of the shared
+`mantle.party.RecordAudienceParty`, whose permission says whether they can record (`AupEdit`), written by
 [Audience.js](../../mr-mantle/service/mantle/party/Audience.js), which also ends them when someone leaves. Money's reads
 do not go by `Audience.js`: it counts a child as a member, takes guests, asks no capability and lets an owner who left
-read on. So the script has the rule for accounts, budgets, goals and plans itself. The owner alone changes the audience,
-reopens a checked statement, closes the account and hands it over; importing, sorting and checking are for everyone who
-can record in it. `PERSONAL_FINANCE_MANAGE` does none of that for an account someone else owns.
+read on. So the script has the rule for accounts, budgets, goals and plans itself. Everybody it answers, the owner too,
+lives in the household now and holds VIEW, RECORD or OWN there; who has the app turned off sees none until it is on
+again, their own neither. Whoever holds VIEW alone records nowhere. The owner alone changes the audience, reopens a
+checked statement, closes the account and hands it over; importing, sorting and checking are for everyone who can record
+in it. `PERSONAL_FINANCE_MANAGE` does none of that for an account someone else owns.
 
 ### 4.3 A move between a private and a shared account
 
@@ -1086,16 +1088,20 @@ Used as they are: `mantle.ledger.config.PartyAcctgPreference`, `mantle.ledger.ac
 `mantle.account.method.PaymentMethod`, `BankAccount`, `PaymentMethodTrans`, `StatementImport`, `BankReconciliation`
 and `BankReconciliationLine`, `mantle.record.RecordContent`, `RecordTag` and `RecordTagDefinition`.
 
-Extended (proposed): `mantle.ledger.transaction.AcctgTrans` gains `personalEntryId`, and
-`mantle.ledger.transaction.AcctgTransEntry` gains `personalAccountId`, both create-only, plus a transaction type
-"Household entry".
+Extended: `mantle.ledger.transaction.AcctgTrans` has `personalEntryId`, and `mantle.ledger.transaction.AcctgTransEntry`
+has `personalAccountId`, both create-only and no foreign keys; a rule refuses one that names a record of another
+organization, in the words for one that is not there (mr-mantle `entity/PersonalFinance.eecas.xml`). The transaction
+type "Household entry" (`AttHouseholdEntry`) is of a type of its own, `HomeAcctgTransType`, so that no business's list
+of transaction types offers it.
 
-New in `mantle.account.personal`. Each has `organizationPartyId` (the household), create-only.
+New in `mantle.account.personal`. Each has `organizationPartyId` (the household), create-only, but for the lines and
+records of an entry, which are its. Accounts, entries and categories have a `revision`, for a page that was open while
+one changed. A person named in one is no foreign key, so that nobody who deletes a contact is told of an entry.
 
 | Entity | Key and fields that matter | History |
 | --- | --- | --- |
 | `PersonalAccount` | `personalAccountId`; `ownerPartyId`, `accountName`, `kindEnumId`, `glAccountId`, `currencyUomId`, `paymentMethodId`, `numberEnding`, `openedDate`, `keptDay` and `keptBalance` (while the opening balance is worked out, §4.6), `closedDate`, `audienceEnumId`, `membersCanRecord` | Owner, audience and name in `PersonalChange` |
-| `PersonalEntry` | `personalEntryId`; `entryTypeEnumId`, `statusId`, `entryDate`, `accountId`, `toAccountId`, `amount`, `toAmount`, `originalAmount`, `originalCurrencyUomId`, `payeeName`, `payeePartyId`, `whoPartyId`, `note`, `acctgTransId`, `personalPlanId` and its date, `operationKey` (unique with the household), `recordedByUserId` | Every changed field in `PersonalChange`; earlier transactions stay linked by `AcctgTrans.personalEntryId` |
+| `PersonalEntry` | `personalEntryId`; `entryTypeEnumId`, `statusId`, `entryDate`, `accountId`, `toAccountId`, `amount`, `toAmount`, `originalAmount`, `originalCurrencyUomId`, `payeeName`, `payeePartyId`, `whoPartyId`, `note`, `acctgTransId`, `personalPlanId` and its date (with `PersonalPlan`), `operationKey` (unique with the household), `recordedByUserId` | Every changed field in `PersonalChange`; earlier transactions stay linked by `AcctgTrans.personalEntryId` |
 | `PersonalEntryLine` | `personalEntryId`, `lineSeqId`; `personalCategoryId`, `amount`, `note` | Category in `PersonalChange` |
 | `PersonalEntryRecord` | `personalEntryId`, `recordEntityName`, `recordId`; who linked it | Dated |
 | `PersonalCategory` | `personalCategoryId`; `ownerPartyId` (empty for the household's), `parentCategoryId`, `kindEnumId`, `categoryName`, `icon`, `sequenceNum`, `mergedIntoCategoryId`, `retiredDate` | Name and merge in `PersonalChange` |
@@ -1107,7 +1113,7 @@ New in `mantle.account.personal`. Each has `organizationPartyId` (the household)
 | `PersonalBudgetMethod` | `personalBudgetId`, `fromMonth`; method, who | One row per change |
 | `PersonalBudgetAmount` | `personalBudgetId`, `month`, `personalCategoryId`; `amount`, carry-over choice of that month | Amount in `PersonalChange` |
 | `PersonalBudgetMove` | `personalBudgetId`, `acctgTransId`, `acctgTransEntrySeqId`; `personalCategoryId`, who, when | Category in `PersonalChange` |
-| `PersonalChange` | The record's entity and id, field, old and new value, who, when | Read after the record's own check. Not the framework's audit log, which an administrator reads raw and from which nothing can be erased (§4.5) |
+| `PersonalChange` | The record's entity and id, the line of an entry, field, old and new value, who, when | Read after the record's own check. Not the framework's audit log, which an administrator reads raw and from which nothing can be erased (§4.5) |
 
 The people chosen for an account, a goal or a budget are rows of the shared `mantle.party.RecordAudienceParty`, dated and
 never deleted; on an account its permission is "can record". All of these entities say `generic-access="none"`. States of
