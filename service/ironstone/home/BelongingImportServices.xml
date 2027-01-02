@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A list of belongings that is brought in (plan/design-home-auto.md §6.5; BelongingImportRun.js, called by BelongingImport.js for the pages): each act in a transaction of its own, for who began
+    the import and may still change the household's belongings. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="start" noun="Import" allow-remote="false">
+        <description>Begins to add the things of an import, or goes on with one that was interrupted: what runs for it elsewhere stops before its next thing.</description>
+        <in-parameters><parameter name="organizationPartyId"/><parameter name="importId" required="true"/>
+            <parameter name="choicesText"><description>What was chosen for the rows, as JSON; of one that goes on it stays as it was</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="runKey"><description>For the other calls; none where the import is done</description></parameter>
+            <parameter name="choicesText"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingImportRun.js').start(context))</script></actions>
+    </service>
+
+    <service verb="add" noun="Places" allow-remote="false">
+        <description>Makes places that rows name, in one place, by mantle.facility.PlaceServices.add#Places, as long as this run goes on.</description>
+        <in-parameters><parameter name="organizationPartyId"/><parameter name="importId" required="true"/><parameter name="runKey" required="true"/>
+            <parameter name="parentFacilityId"/><parameter name="placeList" type="List"/></in-parameters>
+        <out-parameters><parameter name="addedList" type="List"/><parameter name="thereList" type="List"/>
+            <parameter name="isStopped" type="Boolean"><description>Nothing was made, as for add#Thing</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingImportRun.js').addPlaces(context))</script></actions>
+    </service>
+
+    <service verb="add" noun="Box" allow-remote="false">
+        <description>Makes a box that rows name, by mantle.product.BelongingServices.store#Box, as long as this run goes on.</description>
+        <in-parameters><parameter name="organizationPartyId"/><parameter name="importId" required="true"/><parameter name="runKey" required="true"/>
+            <parameter name="values" type="Map" required="true"/></in-parameters>
+        <out-parameters><parameter name="containerId"/>
+            <parameter name="isStopped" type="Boolean"><description>Nothing was made, as for add#Thing</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingImportRun.js').addBox(context))</script></actions>
+    </service>
+
+    <service verb="add" noun="Thing" allow-remote="false">
+        <description>Adds one thing by store#Belonging and writes down that it came from this import, or neither.</description>
+        <in-parameters><parameter name="organizationPartyId"/><parameter name="importId" required="true"/><parameter name="runKey" required="true"/>
+            <parameter name="rowNumber" type="Integer" required="true"/><parameter name="values" type="Map" required="true"><description>For store#Belonging, with its operationKey</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="assetId"/>
+            <parameter name="alreadyApplied" type="Boolean"><description>It was there already, and is not of this import</description></parameter>
+            <parameter name="isStopped" type="Boolean"><description>Nothing was added: another run goes on with the import, or it is done</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingImportRun.js').addThing(context))</script></actions>
+    </service>
+
+    <service verb="finish" noun="Import" allow-remote="false">
+        <description>Ends an import: the text of its file is deleted, and the rows that were left out are kept with it.</description>
+        <in-parameters><parameter name="organizationPartyId"/><parameter name="importId" required="true"/><parameter name="runKey" required="true"/><parameter name="resultText" allow-html="any" required="true"/></in-parameters>
+        <out-parameters><parameter name="isStopped" type="Boolean"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingImportRun.js').finish(context))</script></actions>
+    </service>
+
+    <service verb="takeBack" noun="Thing" allow-remote="false">
+        <description>Deletes one thing of an import, by delete#Belonging: within a day, while nobody has changed it since, who added it too, and nothing is about it.</description>
+        <in-parameters><parameter name="organizationPartyId"/><parameter name="importId" required="true"/><parameter name="assetId" required="true"/></in-parameters>
+        <out-parameters><parameter name="isTakenBack" type="Boolean"><description>Not where it had been taken back already</description></parameter></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingImportRun.js').takeBack(context))</script></actions>
+    </service>
+
+    <service verb="clean" noun="Imports" allow-remote="false" authenticate="anonymous-all" transaction="ignore">
+        <description>The job clean_BelongingImports: deletes the imports of everybody that were begun more than a week ago, with the text of the file and the rows that were left out. What they added stays. One that fails is logged, and the others go on.</description>
+        <out-parameters><parameter name="deletedCount" type="Integer"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/BelongingImportRun.js').clean())</script></actions>
+    </service>
+</services>

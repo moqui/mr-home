@@ -22,7 +22,7 @@ along with this software (see the LICENSE.md file). If not, see
 
     <always-actions>
         <set field="appRoot" value="HomeAndAuto"/>
-        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot)</script>
+        <script>ec.resource.script('component://mr-home/screen/Shared/HouseholdRoot.js').settle(appRoot, {withoutHousehold:['Label']})</script>
         <script>ec.resource.script('component://mr-home/service/ironstone/home/RecordPanels.js').hold(appRoot)</script>
     </always-actions>
 
@@ -38,6 +38,8 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- the files of a place, a thing, a box or a repair (record-files) and what was said about one (chatter), hidden from the menu -->
         <subscreens-item name="Chatter" location="component://mr-boss/screen/Shared/Chatter.xml" menu-include="false"/>
         <subscreens-item name="RecordFiles" location="component://mr-boss/screen/Shared/RecordFiles.xml" menu-include="false"/>
+        <!-- what the code of a label opens: it says itself where that is of no household here -->
+        <subscreens-item name="Label" location="component://mr-home/screen/HomeAndAuto/Label.xml" menu-include="false"/>
         <!-- where a place or a thing is, on a map -->
         <subscreens-item name="LocalMap" location="component://mr-home/screen/Shared/LocalMap.xml" menu-include="false"/>
         <subscreens-item name="HouseholdChoice" location="component://mr-home/screen/Shared/HouseholdChoice.xml" menu-include="false"/>

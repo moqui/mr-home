@@ -37,6 +37,9 @@ along with this software (see the LICENSE.md file). If not, see
         <subscreens-item name="Boxes" location="component://mr-home/screen/HomeAndAuto/Belongings/Boxes.xml" menu-include="false"/>
         <subscreens-item name="BoxDetail" location="component://mr-home/screen/HomeAndAuto/Belongings/BoxDetail.xml" menu-include="false"/>
         <subscreens-item name="BoxForm" location="component://mr-home/screen/HomeAndAuto/Belongings/BoxForm.xml" menu-include="false"/>
+        <subscreens-item name="Labels" location="component://mr-home/screen/HomeAndAuto/Belongings/Labels.xml" menu-include="false"/>
+        <subscreens-item name="Import" location="component://mr-home/screen/HomeAndAuto/Belongings/Import.xml" menu-include="false"/>
+        <subscreens-item name="Imported" location="component://mr-home/screen/HomeAndAuto/Belongings/Imported.xml" menu-include="false"/>
     </subscreens>
     <widgets><subscreens-active/></widgets>
 </screen>

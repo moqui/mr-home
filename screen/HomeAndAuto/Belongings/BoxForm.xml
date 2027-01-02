@@ -16,14 +16,15 @@ along with this software (see the LICENSE.md file). If not, see
     page of its own in the terminal. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Box##Home" default-menu-include="false">
-    <parameter name="containerId"/><parameter name="facilityId"/>
+    <!-- wanted: the number of a label that was printed for a box to come -->
+    <parameter name="containerId"/><parameter name="facilityId"/><parameter name="wanted"/>
     <transition name="save" method="post">
         <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="boxNumber" allow-html="any"/><parameter name="boxName" allow-html="any"/><parameter name="photoFile"/>
         <actions><script>savedContainerId = ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').saveBox({containerId, expectedRevision, pageOperationKey, boxNumber, boxName, facilityId, photoFile})</script></actions>
         <default-response url="../BoxDetail"><parameter name="containerId" from="savedContainerId"/></default-response>
         <error-response url="."/>
     </transition>
-    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').boxForm({containerId, facilityId})"/></actions>
+    <actions><set field="form" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').boxForm({containerId, facilityId, wanted})"/></actions>
     <widgets>
         <label type="p" condition="form.failure" text="${form.failure}"/>
         <section name="BoxFields" condition="!form.failure"><widgets>
