@@ -12,8 +12,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Parts of a repair's page, by section-include, as their dialogs are beside its name when it is somebody's turn, and in the menu when it is not: FinishForm, how it went, and GiveForm, who does it. With page
-    of RepairDetail in the context. It is no page of the menu. -->
+<!-- Parts of a repair's page, by section-include, as their dialogs are beside its name when it is somebody's turn, and in the menu when it is not: FinishForm, how it went, GiveForm, who does it, and WaitForm. With page
+    of RepairDetail in the context. RepairMove, of the board, has FinishForm and WaitForm too, and the transitions that they send to. It is no page of the menu. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-include="false">
     <widgets>
@@ -35,6 +35,16 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="note"><default-field title="What was done?"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
                 <field name="contentFile"><default-field title="Photo or bill"><file/></default-field></field>
                 <field name="submitButton"><default-field title="Done" container-style="m-touch"><submit/></default-field></field>
+            </form-single>
+        </widgets></section>
+        <section name="WaitForm" condition="page.forms.wait"><widgets>
+            <form-single name="WaitRepair" transition="wait" map="{...page.ids, ...page.forms.wait.values}">
+                <field name="requestId"><default-field><hidden/></default-field></field>
+                <field name="workEffortId"><default-field><hidden/></default-field></field>
+                <field name="expectedRevision"><default-field><hidden/></default-field></field>
+                <field name="holdReasonEnumId"><default-field title="What does it wait for?" container-style="m-touch"><radio><list-options list="page.forms.wait.options" key="${key}" text="${text}"/></radio></default-field></field>
+                <field name="note"><default-field title="Note, such as what is to buy"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
+                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
             </form-single>
         </widgets></section>
         <section name="GiveForm" condition="page.forms.give"><widgets>

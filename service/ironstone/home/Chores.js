@@ -4,6 +4,7 @@
 // for any other page of HOME that shows a chore. CC0 plus patent grant.
 const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/EntityLib.js")
 const households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+const {weekOf} = ec.resource.script("component://mr-mantle/service/mantle/work/ChoreRule.js")
 const zones = ec.resource.script("component://mr-mantle/service/mantle/party/TimeZones.js")
 const {text, textOrNull, yes} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const {HOME_WORDS} = ec.resource.script("component://mr-mantle/service/mantle/work/StatusWords.js")
@@ -149,7 +150,8 @@ function scheduleText({scheduleEnumId, rrule, intervalQuantity, intervalUomId, f
     return dueTime ? says("${day} at ${time}", {day: how(), time: timeText(dueTime)}) : how()
 }
 // Who does a chore, of a row of find#Chores. One that is for anyone says which guests find it, and one that has ended needs nobody
-function whoText({assignmentEnumId, statusId, personList}) {
+const TURNS = {ChtWeek: "${names} take turns, a week each", ChtMonth: "${names} take turns, a month each"}
+function whoText({assignmentEnumId, turnPeriodEnumId, statusId, personList}) {
     if (assignmentEnumId === "ChaAnyone") {
         const guests = othersOf(personList)
         return guests.length ? says("Anyone, ${names} too", {names: joined(guests)}) : L("Anyone")
@@ -157,7 +159,7 @@ function whoText({assignmentEnumId, statusId, personList}) {
     const names = joined(namesOf(personList))
     // whoever did it is not here any more
     if (!names) return statusId === "ChoreEnded" ? "" : L("Needs someone")
-    return assignmentEnumId === "ChaTurns" ? says("${names} take turns", {names}) : names
+    return assignmentEnumId === "ChaTurns" ? says(TURNS[turnPeriodEnumId] || "${names} take turns", {names}) : names
 }
 
 // ===== one time of a chore as a card =====
@@ -224,6 +226,11 @@ function mainOf({may, state, lookReason, isMine, isForAnyone}) {
     if (may.ready) return "ready"
     return lookReason && may.start && state === "todo" ? "start" : null
 }
+// Who did or skipped one that is over
+const doneByText = ({state, doneByName}) =>
+    state !== "passed" && doneByName
+        ? says(state === "skipped" ? "${name} skipped it" : "${name} did it", {name: doneByName})
+        : null
 // A card of an answer of Mantle's services. questions: what find#WorkHelp has about this time; people: the row of find#ChorePeople for it, for the dialogs
 function cardOf(time, {today, questions = [], people = null}) {
     const {may, workEffortId, state, placeName, thingName, isMine, isForAnyone, personList} = time
@@ -232,7 +239,6 @@ function cardOf(time, {today, questions = [], people = null}) {
     const askList = Array.from(people?.askList || [])
     const hasOthers = !!people?.hasOthers
     const others = joined(othersOf(personList))
-    const doneBy = state !== "passed" ? time.doneByName : null
     const card = {
         ...{workEffortId, choreId: time.choreId, choreName: time.choreName, helpNote: time.helpNote, revision: time.revision},
         ...stateOf(time),
@@ -249,8 +255,7 @@ function cardOf(time, {today, questions = [], people = null}) {
               : isMine
                 ? others && says("With ${names}", {names: others})
                 : others,
-        doneByText:
-            !isOpen && doneBy ? says(state === "skipped" ? "${name} skipped it" : "${name} did it", {name: doneBy}) : null,
+        doneByText: isOpen ? null : doneByText(time),
         outcomeNote: time.outcomeNote,
         questions: isOpen ? ownQuestions(questions) : [],
         // the menu, each by what the service allows
@@ -594,6 +599,7 @@ function formOf(chore = null, householdPartyId = null, forAssetId = null) {
         ...Object.fromEntries(
             Object.entries(COUNTS).map(([key, field]) => [field, String(found?.repeat === key ? found.count : 1)])
         ),
+        turnPeriodEnumId: chore?.turnPeriodEnumId || "ChtTime",
         weekdays: found?.repeat === "week" ? found.days : [weekdayOf(today)],
         monthDay,
         intervalQuantity: chore?.intervalQuantity || 1,
@@ -625,6 +631,11 @@ function formOf(chore = null, householdPartyId = null, forAssetId = null) {
         peopleOptions: people.map(row => ({key: row.partyId, text: row.name})),
         lookOptions: choicesOf(lookList).map(row => ({key: row.partyId, text: row.name})),
         mayLook: Array.from(lookList || []).length > 0,
+        turnOptions: options([
+            ["ChtTime", "Each time"],
+            ["ChtWeek", "Each week"],
+            ["ChtMonth", "Each month"]
+        ]),
         scheduleOptions: options([
             [WHENEVER, "Whenever it needs it"],
             [DAYS, "On certain days"],
@@ -738,6 +749,10 @@ function save(form) {
     // a rule that the person did not change stays as it was written, also where the form would write it another way
     if (choreId && schedule.rrule && isSameSchedule(form, choreOf(choreId))) delete schedule.rrule
     const several = listOf(form.turnPartyIds)
+    if (who === "turns" && ["ChtWeek", "ChtMonth"].includes(form.turnPeriodEnumId) && form.scheduleEnumId === WHENEVER)
+        return ec.message.addError(
+            L("A chore with no date is of no week and no month: say when it comes round, or let the turn change each time")
+        )
     const look = yes(form.lookRequired)
     const fields = {
         choreName: form.choreName,
@@ -755,7 +770,11 @@ function save(form) {
             : {})
     }
     const of = {
-        turns: {assignmentEnumId: "ChaTurns", partyIdList: several},
+        // a form that does not ask leaves the turns as long as they are
+        turns: {
+            ...{assignmentEnumId: "ChaTurns", partyIdList: several},
+            ...(text(form.turnPeriodEnumId) ? {turnPeriodEnumId: text(form.turnPeriodEnumId)} : {})
+        },
         anyone: {assignmentEnumId: "ChaAnyone", partyIdList: []}
     }
     const people = of[who] || (who ? {assignmentEnumId: "ChaOne", partyIdList: [who]} : {})
@@ -896,7 +915,7 @@ function storePerson({choreId, expectedRevision, partyId, move, awayThruDate, is
 }
 
 // ===== Everyone, and All chores =====
-// The household's week, from Monday to Sunday, by day: {parts: [{key, title, cards}], filters, isFiltered, ...}. Each chore is there with the one time that is open (the days
+// The household's week, from the day that it starts on, by day: {parts: [{key, title, cards}], filters, isFiltered, ...}. Each chore is there with the one time that is open (the days
 // after it are the week grid's), what still waits from before comes first, what is for anyone is a group of its own, and what was done is on the day it was done, the last
 // days at the end. A day is that of the chore, in its own zone; one that the household's week does not have, or not yet, is on the nearest day of it. The same for whoever
 // sees it, and with no count of anything. isCut: there are more than the service gives at once. The filters are made of what the page shows without them. What was done is
@@ -904,8 +923,8 @@ function storePerson({choreId, expectedRevision, partyId, move, awayThruDate, is
 const EVERY_STATE = "all"
 function everyone({householdPartyId, who, place, state}) {
     const today = todayIn(householdPartyId)
-    const monday = lib.addDays(today, -WEEKDAYS.indexOf(weekdayOf(today)))
-    const sunday = lib.addDays(monday, 6)
+    const first = weekOf(today, households.weekStartOf(householdPartyId))
+    const last = lib.addDays(first, 6)
     let isCut = false
     const found = p => {
         const {occurrenceList, occurrenceListCount} = call(CHORES + "find#ChoreOccurrences", {...p, pageNoLimit: true})
@@ -914,8 +933,8 @@ function everyone({householdPartyId, who, place, state}) {
         return list
     }
     const times = [
-        ...found({isOpen: true}).filter(({dueDate, isDue}) => !dueDate || isDue || dueDate <= sunday),
-        ...found({doneFromDate: monday, doneThruDate: sunday})
+        ...found({isOpen: true}).filter(({dueDate, isDue}) => !dueDate || isDue || dueDate <= last),
+        ...found({doneFromDate: first, doneThruDate: last})
     ]
     const isOpen = time => ["todo", "started"].includes(time.state)
     const stateKey = time => (time.isReady ? "ready" : time.state)
@@ -932,7 +951,7 @@ function everyone({householdPartyId, who, place, state}) {
     )
     const keyOf = time =>
         !isOpen(time)
-            ? nearest(time.doneDay, monday, today)
+            ? nearest(time.doneDay, first, today)
             : time.isForAnyone
               ? ANYONE
               : !time.dueDate
@@ -942,7 +961,7 @@ function everyone({householdPartyId, who, place, state}) {
                   : time.isDue
                     ? today
                     : time.dueDate
-    const days = Array.from({length: 7}, (_, at) => lib.addDays(monday, at))
+    const days = Array.from({length: 7}, (_, at) => lib.addDays(first, at))
     const titles = [
         ["before", L("Still to do")],
         ...days.filter(day => day >= today).map(day => [day, dayText(day, today)]),
@@ -998,6 +1017,10 @@ function everyone({householdPartyId, who, place, state}) {
         hasFilters: isFiltered || filters.who.length > 1 || filters.place.length > 0 || filters.state.length > 1,
         isFiltered,
         isByPerson: !!whoKey,
+        weekText: says(
+            "This week, from ${first} to ${last}. What is to do is here once for each chore, with its next day, even if it comes again before ${last}.",
+            {first: written(first, "EEEE"), last: written(last, "EEEE")}
+        ),
         isEmpty: !shown.length,
         isCut,
         quickDays: quickDays(today)
@@ -1019,7 +1042,10 @@ function all({householdPartyId, words, state, isFile, ...paging}) {
                 choreId: row.choreId,
                 choreName: row.choreName,
                 whenText: scheduleText(row),
-                whoText: whoText({assignmentEnumId: row.assignmentEnumId, statusId: row.statusId, personList: personsOf(row)}),
+                whoText: whoText({
+                    ...lib.pick(row, ["assignmentEnumId", "turnPeriodEnumId", "statusId"]),
+                    personList: personsOf(row)
+                }),
                 lastDoneText: isFile ? lastDoneDay : pastText(lastDoneDay, today) || null,
                 nextText: !next ? null : isFile ? next.dueDate : dueText(next, today) || L("Any time"),
                 ...listState(row.statusId)
@@ -1052,6 +1078,9 @@ function search({text: words, limit}) {
     dayText,
     dateText,
     pastText,
+    written,
+    nearest,
+    doneByText,
     dueText,
     timeText,
     scheduleText,

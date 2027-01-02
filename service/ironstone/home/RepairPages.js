@@ -77,6 +77,7 @@ function rowOf(row) {
         ids: row.workEffortId
             ? {workEffortId: row.workEffortId, requestId: null}
             : {requestId: row.requestId, workEffortId: null},
+        ...lib.pick(row, ["state", "revision", "endedAt"]),
         repairName: row.name || L("Something is broken"),
         aboutText: joined([row.thingName, row.placeName]),
         ...stateWords(row.state),
@@ -125,6 +126,8 @@ function find(asked) {
         facilityId: textOrNull(asked.facilityId),
         pageIndex: asked.pageIndex,
         pageSize: asked.pageSize,
+        perState: asked.perState,
+        endedFrom: asked.endedFrom,
         // all of them on one page, for a file
         pageNoLimit: ec.context.get("pageNoLimit")
     })
@@ -133,6 +136,7 @@ function find(asked) {
     return {
         failure,
         repairList: rows,
+        stateCounts: out?.stateCounts || {},
         ...Object.fromEntries(
             Object.entries(out || {}).filter(([name]) => name.startsWith("repairListPage") || name === "repairListCount")
         ),
@@ -688,7 +692,7 @@ const VISITS = {
 const WITH_FORM = ["give", "wait", "finish", "drop"]
 // A form that came second: what is so now and what to do, as an error. The page behind it is drawn again with that (shownOn), and the form, which stays where the press is still possible, has
 // its revision from there: so it is sent again only by who was told
-const DETAIL = "/apps/HomeAndAuto/Repairs/RepairDetail"
+const SHOWN_ON = ["RepairDetail", "Board"].map(page => "/apps/HomeAndAuto/Repairs/" + page)
 function cameSecond({message, mayAgain, visit, workEffortId}, {reasonEnumId}) {
     const words = [message]
     if (visit === "changed") {
@@ -707,13 +711,15 @@ function cameSecond({message, mayAgain, visit, workEffortId}, {reasonEnumId}) {
     if (mayAgain && workEffortId && acts.REJECTS.includes(reasonEnumId)) words.push(L("Choose the reason again."))
     ec.message.addError(words.join(" "))
     // a page without the script of the client comes again with the error
-    if (!String(ec.web?.request?.getHeader("Accept") ?? "").includes("text/html")) ec.web?.sendJsonResponse({shownOn: [DETAIL]})
+    if (!String(ec.web?.request?.getHeader("Accept") ?? "").includes("text/html")) ec.web?.sendJsonResponse({shownOn: SHOWN_ON})
 }
-function act(verb, sent) {
+// isCard: of a card of the board, which goes back where nothing was changed
+function act(verb, sent, isCard = false) {
     const out = call(REPAIRS + SERVICES[verb], ofPage(sent))
     if (ec.message.hasError()) return out
     if (out.isChanged === false) {
-        if (WITH_FORM.includes(verb)) cameSecond(out, sent)
+        if (isCard) ec.message.addError(out.message)
+        else if (WITH_FORM.includes(verb)) cameSecond(out, sent)
         else tell(out.message, "info")
         return out
     }
@@ -777,5 +783,5 @@ function follow(ids) {
 ;({
     ...{find, mayHere, openOf, atHome, isBroken, repairOf, sendPhoto, reportForm, serviceForm, meterChoices, contactChoices},
     ...{act, report, serviceDone, follow, isLower, tell},
-    ...{asking, foundOf, careOf, joined, WAITS_FOR}
+    ...{asking, foundOf, careOf, joined, stateWords, WAITS_FOR}
 })

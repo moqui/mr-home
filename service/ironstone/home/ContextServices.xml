@@ -43,6 +43,7 @@ along with this software (see the LICENSE.md file). If not, see
                 too.</description></parameter>
             <parameter name="locale"/>
             <parameter name="unitSystemEnumId"><description>The household's, metric when it has chosen none.</description></parameter>
+            <parameter name="weekStartDay" type="Integer"><description>The first day of the household's week, 1 Monday to 7 Sunday.</description></parameter>
             <parameter name="currencyUomId"><description>The person's own. A household's comes with its books.</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/HouseholdContext.js').getContext(context))</script></actions>

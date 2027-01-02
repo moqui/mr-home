@@ -12,11 +12,14 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- Everyone (plan/design-home-auto.md §4.8): the household's week as a list by day, with what anyone can do as a group of its own. Whoever sees it sees the same: a chore that is
-    done says who did it, with no time of day, and nothing here counts or compares. The filters are made of what the page shows without them. -->
+<!-- Everyone (plan/design-home-auto.md §4.8): the household's week as a list by day, with what anyone can do as a group of its own, or with as=grid as a grid of people by days, which shows each day of a
+    chore and the next week too, and is a PDF for the fridge. Whoever sees it sees the same: a chore that is done says who did it, with no time of day, and nothing here counts or compares. The filters
+    are made of what the page shows without them. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="Everyone" default-menu-index="2" menu-image="sym_o_calendar_view_week" menu-image-type="icon">
     <parameter name="who"/><parameter name="place"/><parameter name="state"/>
+    <!-- as: grid; week: next, for the grid -->
+    <parameter name="as"/><parameter name="week"/>
     <transition-include name="start" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
     <transition-include name="complete" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
     <transition-include name="skip" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
@@ -29,25 +32,47 @@ along with this software (see the LICENSE.md file). If not, see
     <transition-include name="ask" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
     <transition-include name="answer" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
     <transition-include name="withdraw" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCard.xml"/>
+    <transition name="pdf" method="get" read-only="true">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/ChoreWeek.js').sendPdf({householdPartyId, who, place, week})</script></actions>
+        <default-response type="none"/>
+    </transition>
 
     <actions>
-        <set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').everyone({householdPartyId, who, place, state})"/>
+        <set field="isGrid" from="as === 'grid'"/>
+        <script><![CDATA[
+            if (isGrid) {
+                const grid = ec.resource.script('component://mr-home/service/ironstone/home/ChoreWeek.js')
+                page = grid.week({householdPartyId, who, place, week})
+                if (!page.isEmpty) {
+                    if (sri.getRenderMode() === 'tui') gridDays = grid.byDay(page)
+                    else gridHtml = grid.table(page)
+                }
+            } else page = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').everyone({householdPartyId, who, place, state})
+        ]]></script>
         <set field="quickDays" from="page.quickDays"/>
     </actions>
     <widgets>
         <container style="row items-center q-col-gutter-sm q-mb-sm">
-            <container style="col">
+            <container style="col-12 col-sm">
                 <label text="Everyone" type="h5"/>
-                <label type="div" style="m-muted" text="This week, from Monday to Sunday. What is to do is here once for each chore, with its next day, even if it comes again before Sunday."/>
+                <label type="div" style="m-muted" condition="!isGrid" text="${page.weekText}"/>
+                <label type="div" style="m-muted" condition="isGrid" text="${page.titleText}. Each day shows whose turn it is, if every one before it is done on its day."/>
             </container>
-            <container style="col-auto">
+            <container style="col-12 col-sm-auto row q-gutter-sm">
+                <link url="." text="Grid##Week" icon="sym_o_calendar_view_week" link-type="anchor-button" style="m-touch" condition="!isGrid" parameter-map="{as:'grid', state:null, week:null}"/>
+                <link url="." text="List##Week" icon="sym_o_view_agenda" link-type="anchor-button" style="m-touch" condition="isGrid" parameter-map="{as:null, week:null}"/>
+                <link url="." text="Next week" icon="sym_o_chevron_right" link-type="anchor-button" style="m-touch" condition="isGrid &amp;&amp; !page.isNext" parameter-map="{week:'next'}"/>
+                <link url="." text="This week" icon="sym_o_chevron_left" link-type="anchor-button" style="m-touch" condition="isGrid &amp;&amp; page.isNext" parameter-map="{week:null}"/>
+                <link url="pdf" url-type="transition" text="PDF" icon="sym_o_picture_as_pdf" link-type="anchor-button" style="m-touch" target-window="_blank" condition="isGrid &amp;&amp; page.rows.length" parameter-map="{who:who || null, place:place || null, week:week || null}"/>
                 <container-dialog id="WeekFilterDialog" button-text="Filter" icon="sym_o_filter_list" button-style="m-touch" title="Filter" width="440" condition="page.hasFilters">
-                    <form-single name="WeekFilter" transition="." map="{who:who, place:place, state:state}">
+                    <form-single name="WeekFilter" transition="." map="{who:who, place:place, state:state, as:as, week:week}">
+                        <field name="as"><default-field><hidden/></default-field></field>
+                        <field name="week"><default-field><hidden/></default-field></field>
                         <field name="who"><conditional-field condition="who || page.filters.who.length &gt; 1" title="Who##Chore"><drop-down><option key="" text="Everyone"/><list-options list="page.filters.who" key="${key}" text="${text}"/></drop-down></conditional-field>
                             <default-field><ignored/></default-field></field>
                         <field name="place"><conditional-field condition="place || page.filters.place.length" title="Where"><drop-down><option key="" text="Everywhere##Chore"/><list-options list="page.filters.place" key="${key}" text="${text}"/></drop-down></conditional-field>
                             <default-field><ignored/></default-field></field>
-                        <field name="state"><conditional-field condition="state || page.filters.state.length &gt; 1" title="State"><drop-down><option key="" text="Any##State"/><list-options list="page.filters.state" key="${key}" text="${text}"/></drop-down></conditional-field>
+                        <field name="state"><conditional-field condition="!isGrid &amp;&amp; (state || page.filters.state.length &gt; 1)" title="State"><drop-down><option key="" text="Any##State"/><list-options list="page.filters.state" key="${key}" text="${text}"/></drop-down></conditional-field>
                             <default-field><ignored/></default-field></field>
                         <field name="showButton"><default-field container-style="m-touch" title="Show"><submit/></default-field></field>
                     </form-single>
@@ -61,7 +86,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="span" text="${page.filterText}"/>
                 <link url="." text="Show all" link-type="anchor-button" style="m-touch" parameter-map="{who:null, place:null, state:null}"/>
             </container>
-            <label type="p" style="m-muted" condition="page.isByPerson" text="What is to do is shown by person, and not what was done."/>
+            <label type="p" style="m-muted" condition="page.isByPerson &amp;&amp; !isGrid" text="What is to do is shown by person, and not what was done."/>
             <label type="p" condition="page.isEmpty" text="Nothing like that this week."/>
         </widgets></section>
         <label type="p" condition="page.isEmpty &amp;&amp; !page.isFiltered" text="Nothing this week."/>
@@ -71,7 +96,17 @@ along with this software (see the LICENSE.md file). If not, see
                 <link url="../Find" text="All chores" link-type="anchor-button" style="m-touch" parameter-map="{who:null, place:null, state:null}"/>
             </container>
         </widgets></section>
-        <section-iterate name="WeekDays" list="page.parts" entry="part"><widgets>
+        <section name="WeekGrid" condition="isGrid &amp;&amp; !page.isEmpty"><widgets>
+            <render-mode><text type="qvt,html"><![CDATA[${gridHtml}]]></text><text type="tui" template="false">[]</text></render-mode>
+            <section-iterate name="GridDays" list="gridDays || []" entry="gridDay"><widgets>
+                <label type="h6" text="${gridDay.title}"/>
+                <section-iterate name="GridLines" list="gridDay.lines" entry="line"><widgets>
+                    <link url="../ChoreDetail" text="${line.text}" parameter-map="{choreId:line.choreId}"/>
+                </widgets></section-iterate>
+            </widgets></section-iterate>
+            <label type="p" style="m-muted q-mt-sm" condition="page.hasUnknown" text="A chore that comes some time after it was last done is here for its next day alone."/>
+        </widgets></section>
+        <section-iterate name="WeekDays" list="page.parts || []" entry="part"><widgets>
             <label type="h6" text="${part.title}"/>
             <section-include name="ChoreCards" location="component://mr-home/screen/HomeAndAuto/Chores/ChoreCards.xml"/>
         </widgets></section-iterate>

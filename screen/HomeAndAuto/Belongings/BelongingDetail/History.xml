@@ -12,11 +12,24 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- What happened to a thing, the latest first (plan/design-home-auto.md §10.3 get#AssetHistory): a day, and no time. -->
+<!-- What happened to a thing, the latest first (plan/design-home-auto.md §10.3 get#AssetHistory): a day, and no time. As a file it is all of it, and without what the thing cost unless that is asked for (BelongingPaper.js). -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         default-menu-title="History" default-menu-index="6">
     <parameter name="cursor"/>
-    <actions><if condition="thing"><set field="past" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').historyOf(assetId, cursor)"/></if></actions>
+    <!-- withPrices: Y, for a file -->
+    <parameter name="withPrices"/>
+    <transition name="historyPdf" method="get" read-only="true">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingPaper.js').sendPdf({assetId, withPrices})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <actions><if condition="thing">
+        <script><![CDATA[
+            past = sri.getRenderMode() === 'csv'
+                ? ec.resource.script('component://mr-home/service/ironstone/home/BelongingPaper.js').inFile({assetId, withPrices})
+                : ec.resource.script('component://mr-home/service/ironstone/home/BelongingPages.js').historyOf(assetId, cursor)
+            inFile = {assetId, cursor: null, renderMode: 'csv', pageNoLimit: 'true', lastStandalone: 'true', saveFilename: 'history.csv'}
+        ]]></script>
+    </if></actions>
     <widgets><section name="History" condition="thing"><widgets>
         <label type="p" condition="past.failure" text="${past.failure}"/>
         <section name="PastList" condition="past.historyList.length"><widgets>
@@ -28,6 +41,12 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <container style="row q-gutter-sm q-mt-sm">
             <link url="." text="The latest" icon="sym_o_first_page" link-type="anchor-button" style="m-touch" condition="cursor" parameter-map="{assetId:assetId, cursor:null}"/>
+            <section name="HistoryFiles" condition="past.historyList.length"><widgets><container><button-menu text="Save as a file" icon="sym_o_download" btn-type="default" style="m-touch">
+                <link url="historyPdf" url-type="transition" text="PDF" icon="sym_o_picture_as_pdf" link-type="anchor-button" style="m-touch" target-window="_blank" parameter-map="{assetId:assetId, withPrices:null}"/>
+                <link url="." text="CSV" icon="sym_o_table_view" link-type="anchor-button" style="m-touch" target-window="_blank" parameter-map="{...inFile, withPrices:null}"/>
+                <link url="historyPdf" url-type="transition" text="PDF with what it cost" icon="sym_o_picture_as_pdf" link-type="anchor-button" style="m-touch" target-window="_blank" condition="page.seesValue" parameter-map="{assetId:assetId, withPrices:'Y'}"/>
+                <link url="." text="CSV with what it cost" icon="sym_o_table_view" link-type="anchor-button" style="m-touch" target-window="_blank" condition="page.seesValue" parameter-map="{...inFile, withPrices:'Y'}"/>
+            </button-menu></container></widgets></section>
             <link url="." text="Earlier" icon="sym_o_chevron_right" link-type="anchor-button" style="m-touch" condition="past.nextCursor" parameter-map="{assetId:assetId, cursor:past.nextCursor}"/>
         </container>
     </widgets></section></widgets>

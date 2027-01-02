@@ -244,9 +244,12 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="facilityId"><description>A place of the household, with the places in it</description></parameter>
             <parameter name="pageIndex" type="Integer"/><parameter name="pageSize" type="Integer"/>
             <parameter name="pageNoLimit"><description>true: all of them on one page, for a file</description></parameter>
+            <parameter name="perState" type="Integer"><description>In place of a page the first that many of each state, for a board</description></parameter>
+            <parameter name="endedFrom" type="Timestamp"><description>Without what was done or dropped before that</description></parameter>
         </in-parameters>
         <out-parameters>
-            <parameter name="repairList" type="List"><description>{requestId, workEffortId (null until somebody takes it), name, state (toDo, working, waiting, done, skipped), urgency (now, soon, later), since, endedAt, holdReasonEnumId,
+            <parameter name="stateCounts" type="Map"><description>How many there are of each state that has some: {toDo: 12, waiting: 3}</description></parameter>
+            <parameter name="repairList" type="List"><description>{requestId, workEffortId (null until somebody takes it), revision (as a press on it carries it), name, state (toDo, working, waiting, done, skipped), urgency (now, soon, later), since, endedAt, holdReasonEnumId,
                 cancelReasonEnumId, outcomeEnumId, assetId, thingName, facilityId, placeName, assigneeNames, contractorNames, isMine}</description></parameter>
             <parameter name="cutAt" type="Integer"><description>How many of the newest were looked through, where there are more; else empty</description></parameter>
             <parameter name="repairListCount" type="Integer"/><parameter name="repairListPageIndex" type="Integer"/><parameter name="repairListPageSize" type="Integer"/><parameter name="repairListPageMaxIndex" type="Integer"/>

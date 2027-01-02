@@ -17,6 +17,11 @@ Press **Add chore**, type what is to do, and save. It is then yours, whenever it
 - **When its day passes**: *it stays* until somebody does it, or *it moves on* to its next day, as for the bins that
   were not put out.
 - **Who**: one person, anyone, or people who take turns. The turn goes by whose turn it was and not by who did it.
+- **When the turn changes**: each time, each week or each month. A week is one person's then, however often the chore comes
+  in it, and the next week it is the next person's. A day counts for the week it was planned for, also if you move it or do it late.
+  Who is away is passed over: the next person has their days of that week until they are back, and then has a week of their own
+  too. Change this in the middle of a week, and who has the chore just then has it for the rest of that week. A week in which the chore does not come is nobody's
+  turn. **Household > Settings** has the day a week starts on: Monday, Sunday or Saturday.
 - **Somebody looks at it before it is done**: for work where it matters, with the reason, which is read before the work
   starts. Who arranges the chores can ask for that.
 
@@ -48,6 +53,13 @@ top that it was not sent, and you can send it again or discard it.
   person, one place or one state; by person it shows what is to do, and not what was done. Who arranges the chores can
   give one to somebody else there, this time only: to who uses Chores, to who has no account, or to a guest who is on that
   chore. If somebody did something with it meanwhile, you are told who has it now, and nothing changes.
+- **Grid** shows the same week as people by days, and each day of a chore that comes more than once. It tells whose turn a day
+  will be if all before it is done on its day, so it can change. A chore that comes some time after it was last done is there
+  for its next day alone, as nobody knows the ones after that. **Next week** is the week after. What was done is in a row of its
+  own. On a phone the days that are over are left out.
+- **PDF** is the grid for the fridge door, in black and white, on the paper of the household: Letter where it uses US
+  customary units, else A4. It has the names, the chores and the days from today on, and nothing of what is over or late. It has the chores that
+  you see and says so where there are too many for it, and those of one person or place where you filtered.
 - **All chores** is the list of them, with when each was last done and comes next. Those that are paused or have ended
   are there by the state. **Export** makes a CSV file of all that the list has, on every page of it.
 - **Ideas** are common chores and care for spring and autumn. Tick some, press **Go on**, say who does them, for all or for

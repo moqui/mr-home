@@ -122,7 +122,7 @@ a screen needs beyond its root.
 | Screen | Path | Archetype | Impl | Purpose | Main record | Reused | Roles | Scope | Context |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MyChores | `Chores/MyChores` | landing | xml | What I have to do, what anyone can take, what was asked of me | `Chore` with `ChoreOccurrence` | own | `CHORE_DO` | first | `WorkEffort workEffortId` of the open card |
-| Everyone | `Chores/Everyone` | board | xml | The household's week, by person and by day | `ChoreOccurrence` | own | `CHORE_VIEW` | first (list), next (week) | list find parameters |
+| Everyone | `Chores/Everyone` | board | xml | The household's week, by person and by day | `ChoreOccurrence` | own | `CHORE_VIEW` | first (list, then the week as a grid) | list find parameters |
 | ChoresFind | `Chores/Find` | list | xml | Every chore, its schedule and when it was last done | `Chore` | own | `CHORE_VIEW` | first | list find parameters |
 | ChoreDetail | `Chores/ChoreDetail` | detail | xml | One chore: instructions, schedule, people, history | `Chore` | own | `CHORE_VIEW`, or named on it | first | `Chore choreId` |
 | ChoreIdeas | `Chores/Ideas` | task | xml | Pick common and seasonal chores and add them | `HA-IDEAS` data | own | `CHORE_DO` | first | none |
@@ -142,6 +142,7 @@ a screen needs beyond its root.
 | VehicleDetail | `HA/Vehicles/VehicleDetail` | detail | xml | One vehicle: readings, papers, service, fuel, files | `Asset` | own | `MAINTENANCE_RESOURCE_VIEW` | first | `Asset assetId` |
 | VehicleCosts | `HA/Vehicles/VehicleCosts` | report | xml | Consumption, and cost per distance from Money | `AssetEnergyEntry` | own | `MAINTENANCE_RESOURCE_VIEW`; costs also need Money | later | `Asset assetId` |
 | RepairsFind | `HA/Repairs/Find` | list | xml | Reported problems and repairs in one list | `Request`, `MaintenanceWorkOrder` | own | `MAINTENANCE_VIEW`; own reports otherwise | first | list find parameters |
+| RepairsBoard | `HA/Repairs/Board` | board | xml | The open repairs by state, moved by hand or by Move | as RepairsFind | own | as RepairsFind | next (built) | list find parameters |
 | RepairDetail | `HA/Repairs/RepairDetail` | detail | xml | One repair from report to done | `MaintenanceWorkOrder`, or `Request` until taken | own | as RepairsFind | first | `WorkEffort workEffortId` or `Request requestId` |
 | ReportProblem | `HA/Repairs/ReportProblem` | dialog | xml | Say what is broken, with a photo | `Request` | own, over the service of [Commons' dialog](../../mr-boss/screen/Commons/ReportProblem.xml) | `MAINTENANCE_REQUEST` | first | the place or thing it opened from |
 | CarePlansFind | `HA/Care/Find` | list | xml | Service plans and what is due | `MaintenanceSchedule` | own | `MAINTENANCE_VIEW` | next | list find parameters |
@@ -309,7 +310,14 @@ A swap, help and a skip need nobody's approval, for a child as for an adult.
 is the one after hers. A person who is away is passed over for what is due up to the day they are back, also for an
 occurrence that is open when they say so, and keeps their place in the order; so is one who has left the household; if
 everyone is away, the occurrence is for anyone, as is that of a chore of one person who is away. An open one changes hands only
-while it is To do and whose turn it is still has it. Turns that change each week or month instead of each time are `next`.
+while it is To do and whose turn it is still has it.
+
+A turn changes each time, each week or each month (`turnPeriodEnumId`). A week or month is the turn of who had its first
+occurrence, for as long as they are on the chore, and the next one with an occurrence is the next person's: a week without
+any is nobody's turn. An occurrence belongs to the week of the day that the schedule gave it, also when it is moved or done
+later. Who is away is passed over, and who stands in for the rest of a week still has their own. When a turn is changed from each time to each week or month in the middle of one
+(`turnPeriodDate`), whose turn the open occurrence is has the rest of it, and not who had its first. The day that a week starts on is the household's
+(`HouseholdProfile.weekStartDay`, Monday where it is empty). A chore with no date has no week, so its turn changes each time.
 
 **Two people at once.** The occurrence is locked while it closes. The second person is told "Noah did this" and gets no
 error. Closing one that is already closed changes nothing, so a Done that is sent twice makes no second one. The one
@@ -474,7 +482,7 @@ others see the name on a chore that has one and can keep it.
 
 | Line | Contents |
 | --- | --- |
-| **Layout** | Board. First as a list grouped by day, this week, where what is to do is there once for each chore, with its next day, also one that comes again before Sunday; `next` as a grid of people by days, scrolling sideways on a phone |
+| **Layout** | Board. First as a list grouped by day, this week, where what is to do is there once for each chore, with its next day, also one that comes again before the week ends; then (`as=grid`, built) as a grid of people by days, this week or the next, scrolling sideways on a phone, where the days that are over are left out. The grid has each day of a chore with whose turn it is if all before it is done on its day (`find#ChoreDays`; who was given one occurrence of a chore that they are not on, and has no `CHORE_VIEW`, has that one alone), and only the next day of one that goes by when it was last done. What was done is a row of its own, not in the row of a person |
 | **Sections and tabs** | Filter by person, by place (the places named on these chores), by state. By person it shows what is to do, and not what was done. *Anyone* is its own group; what waits from before the week comes first, and what was done stands on the day it was done. A chore in another time zone than the household's has the days of its own, and is on the nearest day of this week. Where there are more than the page takes at once (500), it says so |
 | **Forms** | `WeekChores`, list: name, due, whose turn, state, who did it; service `find#ChoreOccurrences` (proposed) |
 | **Actions** | Row: Done or I did it, I'll do it. With `CHORE_EDIT`: give it to someone else (`give#ChoreOccurrence`, this time alone), move, skip |
@@ -965,7 +973,7 @@ shut-off notes and emergency contacts.
 | **Layout** | RepairsFind: one list of open reports and repairs, newest first, Now ones at the top. RepairDetail: detail with the state as a chip, Chatter as a tab, with its notes alone and in the words of a home (`MountPolicy.js`). On a phone the state is under the name in a list. A list that looks through 5,000 of them says that there are older ones |
 | **Sections and tabs** | RepairDetail: *What's wrong* with the first four photos, small, and a link to the others under *Files*; *Who and when*; *To buy*; *Money* (what is linked); *Files*; *Messages*; *History* |
 | **Actions** | RepairDetail has one solid button, the next step of who has it (Start, Go on, Done), or of anybody who may while nobody has it (I'll do it, else Give it to someone). Who has it finds Done beside Start. All else is under *More*: wait for something, give to someone or a contractor, drop, and, for who may act for somebody else, their steps and taking it over. To come: record spending, make this a project |
-| **Views** | RepairsFind: list, and a board by state (`next`) |
+| **Views** | RepairsFind: a list, and a board by state (built: `Repairs/Board`, RepairsBoard), To do, Working on it, Waiting and Done of the last thirty days, each with its first cards (60, and 20 of Done) and how many more the list has. A card that is dragged is one press of the page: it starts, goes on, or goes back to where it waited from. What the page asks for is asked by *Move* on the card (`RepairMove`), which has every step for a keyboard and a phone; a card that is put there without it goes back and says so. To give it to somebody and to drop it are on the page |
 | **In Today** | A repair or care that the person has is there with its next step: Start, Go on, and Done beside Start. Planned for today or an earlier day, due, or Now: it is under Today or From earlier and counts on the badge. With no day, or while it waits for something: it is under *Also yours* and does not count. Planned for a later day: it is not there, but for care that they took before its day. A planned day that passed is no due date, so only one that is due is late. What nobody has has *I'll do it*. Done asks how a repair went, and what a meter reads, so it opens the page with that dialog; of other care the press is enough. The address has the revision that the day was read with, as that of *Give it to someone* under Needs someone has: where the repair is another by then, the page opens without the dialog and says who has it now. There is no Undo: what was done and taken is changed on the page. *Not today* puts one off for that person alone, but a report that nobody took |
 | **States** | Until taken the page reads a `Request`; afterwards the work order, at the same address. A person with only `MAINTENANCE_ASSIGNED_VIEW` sees the repairs given to them |
 | **Devices** | Phone |
@@ -1052,6 +1060,8 @@ are audit logged on update.
 | `firstDueDate`, `dueTime` | A local date and an optional local time, never an instant. A time of day is text, `HH:mm`, as in Mantle's schedules, here and in `movedTime` and `reminderTime` |
 | `timeZone` | Empty for the household's |
 | `assignmentEnumId` | One person, turns, anyone |
+| `turnPeriodEnumId` | With turns: each time, each week, each month (type `ChoreTurnPeriod`). Empty is each time |
+| `turnPeriodDate` | When that was changed last: what was closed before it is of no week and no month |
 | `passedEnumId` | It stays, or it moves on |
 | `helpNote` | "An adult helps with the oven" |
 | `lookRequired`, `lookReason`, `lookPartyId` | Y needs a reason. Empty party: anyone with `CHORE_ACCEPT` |
@@ -1265,8 +1275,8 @@ BOSS's own [Maintenance research](../../mr-boss/plan/research-maintenance.md) co
 | --- | --- | --- | --- |
 | Insurance list | PDF and CSV | InsuranceList | Photos and values; only with `HOUSEHOLD_VALUE_VIEW` |
 | Labels | Print and PDF | BelongingLabels | QR with the HOME link; the name and the number in print beside it |
-| Thing or vehicle history | PDF and CSV | BelongingDetail, VehicleDetail | For a buyer or an insurer. Prices left out unless chosen |
-| Chore week | PDF | Everyone | For the fridge door: names, chores and days, nothing about last week |
+| Thing or vehicle history | PDF and CSV | BelongingDetail, VehicleDetail | For a buyer or an insurer (built). What the page shows the person. Prices left out unless chosen, and the numbers of papers always |
+| Chore week | PDF | Everyone | For the fridge door: names, chores and days from today on, or of next week; nothing about what is over or late |
 | Chore list, belongings, fuel and readings | CSV | Each list | What the viewer may see |
 | Belongings import | CSV | BelongingImport | Mapping of columns, a look at every row, then create; place and box by name, made only when the person says so. A row that was brought in before, by its number in the old list and its name together or by all it says, adds nothing and changes nothing: what somebody put right here since is not undone by an old file. A row of the same name that says something else in one or two places may be the same: it is left out until the person chooses it. A number that another thing has makes no row the same, as two lists may both begin with 1. Each thing is written down as the import's while it is added, so that an import that was interrupted goes on and can be taken back. It is taken back by the rule of *Take back* (§6.3), and what anybody has changed since stays. What is kept of an import is deleted after 7 days. A plate or a VIN is taken for a thing whose kind is a vehicle, and else the row is left out and says so |
 | Vehicle import | CSV | VehicleDetail, `later` | Readings and fuel entries exported from another log |

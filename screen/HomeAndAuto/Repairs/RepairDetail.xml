@@ -80,16 +80,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="goOn" text="Go on" icon="sym_o_play_arrow" link-type="hidden-form" style="m-touch" condition="page.at.goOn === 'more'" parameter-map="{...page.ids, expectedRevision:repair.revision}"/>
                     <section name="OpenFinishDialog" condition="isBrowser &amp;&amp; page.at.finish === 'more'"><widgets><render-mode><text type="qvt"><![CDATA[<q-item class="row no-wrap m-button-menu-item"><q-item-section><span><q-btn dense unelevated no-caps icon="sym_o_check" label="${WebUtilities.encodeHtml(ec.l10n.localize('Done'))}" class="m-btn-tonal text-primary m-touch" @click="$root.activeContainers.${page.dialogIds.finish}.show()"></q-btn></span></q-item-section></q-item>]]></text></render-mode></widgets></section>
                     <section name="OpenGiveDialog" condition="isBrowser &amp;&amp; page.at.give === 'more'"><widgets><render-mode><text type="qvt"><![CDATA[<q-item class="row no-wrap m-button-menu-item"><q-item-section><span><q-btn dense unelevated no-caps icon="sym_o_person_add" label="${WebUtilities.encodeHtml(ec.l10n.localize('Give it to someone'))}" class="m-btn-tonal text-primary m-touch" @click="$root.activeContainers.${page.dialogIds.give}.show()"></q-btn></span></q-item-section></q-item>]]></text></render-mode></widgets></section>
-                    <container-dialog id="WaitDialog" button-text="Wait for something" icon="sym_o_hourglass" type="default" button-style="m-touch" title="Wait for something" width="480" condition="page.forms.wait">
-                        <form-single name="WaitRepair" transition="wait" map="{...page.ids, ...page.forms.wait.values}">
-                                <field name="requestId"><default-field><hidden/></default-field></field>
-                                <field name="workEffortId"><default-field><hidden/></default-field></field>
-                                <field name="expectedRevision"><default-field><hidden/></default-field></field>
-                                <field name="holdReasonEnumId"><default-field title="What does it wait for?" container-style="m-touch"><radio><list-options list="page.forms.wait.options" key="${key}" text="${text}"/></radio></default-field></field>
-                                <field name="note"><default-field title="Note, such as what is to buy"><text-area rows="2" autogrow="true" maxlength="3900"/></default-field></field>
-                                <field name="submitButton"><default-field title="Save" container-style="m-touch"><submit/></default-field></field>
-                            </form-single>
-                    </container-dialog>
+                    <container-dialog id="WaitDialog" button-text="Wait for something" icon="sym_o_hourglass" type="default" button-style="m-touch" title="Wait for something" width="480" condition="page.forms.wait"><section-include name="WaitForm" location="component://mr-home/screen/HomeAndAuto/Repairs/RepairForms.xml"/></container-dialog>
                     <container-dialog id="DropDialog" button-text="Drop it##Repair" icon="sym_o_block" type="default" button-style="m-touch" title="Drop this repair" width="480" condition="page.forms.drop">
                         <form-single name="DropRepair" transition="drop" map="{...page.ids, ...page.forms.drop.values}">
                                 <field name="requestId"><default-field><hidden/></default-field></field>

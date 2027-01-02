@@ -61,7 +61,8 @@ Tick several to move them, put them in a box or set their kind together.
   of its own, such as a boat at the harbor: choose it there. Once it is moved to another place, it is shown where that is.
 - **Care**: the care that is planned for it, and the chores for it, for who uses Chores. **Plan care** and **Add a chore for this** make one.
 - **Files**: its photos, the manual, the receipt.
-- **History**: where it was, what was changed and the chores that were done, by day.
+- **History**: where it was, what was changed and the chores that were done, by day. **Save as a file** gives all of it as a PDF or a CSV file, such as
+  for a buyer or an insurer. Only a PDF of more than 2,000 entries has the latest 2,000 alone, and says so. What it cost is not in it unless you choose that, and the numbers of its papers never are. It does name who did what: read it before you give it away.
 
 **No longer ours**, under **More**, is for what was sold, given away, thrown out, lost or stolen. It deletes nothing: the thing leaves
 the lists and its box, and keeps its history. You see which chores are still open for it, and choose the ones to end. **Undo** on

@@ -27,6 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
             <container style="col-12 col-sm-auto row q-gutter-sm">
                 <dynamic-dialog id="ReportProblemDialog" button-text="Report a problem" icon="sym_o_report" type="primary" button-style="m-touch" title="Report a problem" width="560" transition="//HomeAndAuto/Repairs/ReportProblem" condition="page.mayReport" parameter-map="{assetId:assetId || null, facilityId:facilityId || null}"/>
                 <dynamic-dialog id="ServiceDoneDialog" button-text="Service done" icon="sym_o_task_alt" type="default" button-style="m-touch" title="Service done" width="560" transition="//HomeAndAuto/Repairs/ServiceDone" condition="page.maySay" parameter-map="{assetId:assetId || null, facilityId:facilityId || null}"/>
+                <link url="../Board" text="Board##Repairs" icon="sym_o_view_kanban" link-type="anchor-button" style="m-touch" condition="page.seesAny" parameter-map="{words:words || null, show:null, isMine:isMine || null, assetId:assetId || null, facilityId:facilityId || null}"/>
             </container>
         </container>
         <form-single name="RepairFind" transition="." map="{words:words, show:page.state, isMine:isMine, assetId:assetId, facilityId:facilityId}">

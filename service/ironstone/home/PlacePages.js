@@ -287,10 +287,11 @@ function historyOf(facilityId, cursor) {
     const {out, failure} = part(BELONGINGS + "get#FacilityHistory", ofPage({facilityId, cursor: textOrNull(cursor)}))
     return {failure, nextCursor: out?.nextCursor || null, historyList: happened(out?.historyList, today)}
 }
-const happened = (rows, today) =>
+// dayOf: how a day is written, as a file has dates and no "Yesterday"; with today empty those in the words have their year
+const happened = (rows, today, dayOf = day => dayText(day, today)) =>
     list(rows)
         .filter(row => HAPPENED[row.kind])
-        .map(row => ({entryId: row.entryId, dayText: dayText(row.day, today), whatText: HAPPENED[row.kind](row, today)}))
+        .map(row => ({entryId: row.entryId, dayText: dayOf(row.day), whatText: HAPPENED[row.kind](row, today)}))
 
 // ===== the forms =====
 // EditPlace. facilityId: one that is there; parentFacilityId: where a new one starts
