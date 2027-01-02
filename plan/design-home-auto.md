@@ -1232,7 +1232,7 @@ BOSS's own [Maintenance research](../../mr-boss/plan/research-maintenance.md) co
 | Thing or vehicle history | PDF and CSV | BelongingDetail, VehicleDetail | For a buyer or an insurer. Prices left out unless chosen |
 | Chore week | PDF | Everyone | For the fridge door: names, chores and days, nothing about last week |
 | Chore list, belongings, fuel and readings | CSV | Each list | What the viewer may see |
-| Belongings import | CSV | BelongingImport | Mapping of columns, a preview, then create; place and box by name; a second run with the same file updates by its import reference |
+| Belongings import | CSV | BelongingImport | Mapping of columns, a look at every row, then create; place and box by name, made only when the person says so. A row that was brought in before, by its number in the old list or by all it says, adds nothing and changes nothing: what somebody put right here since is not undone by an old file. The whole import can be taken back by the rule of *Take back* (§6.3). A plate or a VIN is taken for a thing whose kind is a vehicle, and else the row is left out and says so |
 | Vehicle import | CSV | VehicleDetail, `later` | Readings and fuel entries exported from another log |
 | Chores by calendar | CalDAV | Tasks collection, and the layers of §1.3 | §4.4 |
 

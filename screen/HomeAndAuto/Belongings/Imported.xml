@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What an import has done (Import.xml; service/ironstone/home/BelongingImport.js): how many were added, which rows were left out and why, with a file of those to put right, and a way to take all of it back. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Imported belongings" default-menu-include="false">
+    <parameter name="importId"/>
+    <transition name="leftOut" method="get" read-only="true">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').sendLeft(importId)</script></actions><default-response type="none"/>
+    </transition>
+    <transition name="takeBack" method="post" begin-transaction="false">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').takeBack(importId)</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').done(importId)"/></actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col-12 col-sm"><label type="h5" text="The list is brought in"/><label type="div" style="m-muted m-wrap-anywhere" text="${page.fileName}" condition="page.fileName"/></container>
+            <container style="col-12 col-sm-auto row q-gutter-sm">
+                <link url="../Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" btn-type="primary" style="m-touch" parameter-map="{facilityId:null, containerId:null}"/>
+                <link url="../Import/File" text="Another file" icon="sym_o_upload_file" link-type="anchor-button" style="m-touch" parameter-map="{importId:null}"/>
+                <link url="takeBack" text="Take it back" icon="sym_o_undo" link-type="hidden-form" style="m-touch" condition="page.mayTakeBack" confirmation="${page.takeBackText}" parameter-map="{importId:importId}"/>
+            </container>
+        </container>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <section name="ImportDone" condition="!page.failure"><widgets>
+            <section-iterate name="DoneCounts" list="page.countList" entry="each"><widgets><label type="p" text="${each.words}"/></widgets></section-iterate>
+            <section name="LeftOut" condition="page.hasLeft"><widgets>
+                <container style="row items-center q-gutter-sm"><label type="h6" text="Left out"/>
+                    <link url="leftOut" url-type="transition" text="Save these rows as a file" icon="sym_o_download" link-type="anchor-button" style="m-touch" parameter-map="{importId:importId}"/></container>
+                <label type="p" text="Put them right in the file and bring it in. The whole list again does no harm either: what is here already is not added twice."/>
+                <form-list name="LeftRows" list="page.leftList" skip-form="true" paginate="false">
+                    <field name="rowNumber"><header-field title="Row"/><default-field><display/></default-field></field>
+                    <field name="name"><header-field title="Name"/><default-field><display/></default-field></field>
+                    <field name="why"><header-field title="Why##Import"/><default-field><display/></default-field></field>
+                    <columns type="mobile"><column><field-ref name="rowNumber"/><field-ref name="name"/></column><column><field-ref name="why"/></column></columns>
+                </form-list>
+                <label type="p" condition="page.moreText" text="${page.moreText}"/>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

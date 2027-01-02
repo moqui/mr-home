@@ -7,11 +7,12 @@ function signs() {
     return {grouping, decimal}
 }
 const isGroup = (part, at, parts) => (at === 0 ? /^\d{1,3}$/ : at < parts.length - 1 ? /^\d{2,3}$/ : /^\d{3}$/).test(part)
-// The number as a program writes it (65000.5), "" where nothing is typed, or null where it is none
-function plain(value) {
+const decimalSign = () => signs().decimal
+// The number as a program writes it (65000.5), "" where nothing is typed, or null where it is none. sign: what a file has before a fraction, "." or ",", where it is not the person's own way
+function plain(value, sign = null) {
     const words = text(value)
     if (!words) return ""
-    const {grouping, decimal} = signs()
+    const {grouping, decimal} = sign ? {grouping: sign === "," ? "." : ",", decimal: sign} : signs()
     const [whole, fraction = "0", ...more] = words.split(decimal)
     const parts = whole.split(new RegExp(`[${grouping.replace(/[\\\]^-]/g, "\\$&")}\\s\\u00a0\\u202f]`))
     const isGrouped = parts.length === 1 ? /^\d+$/.test(whole) : parts.every(isGroup)
@@ -31,4 +32,4 @@ function typed(value) {
     return null
 }
 
-;({plain, typed})
+;({plain, typed, decimalSign})

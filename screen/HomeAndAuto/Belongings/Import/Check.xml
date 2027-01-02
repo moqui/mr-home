@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Step 3 of an import: what becomes of each row, those with something wrong first. What the file names and the household has not is made only when the person says so here -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Check##Import" default-menu-index="3" menu-image="sym_o_task_alt" menu-image-type="icon">
+    <parameter name="importId"/>
+    <!-- each thing is added in a transaction of its own, so that one that is refused stops no other -->
+    <transition name="add" method="post" begin-transaction="false">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').add({importId, newPlaces, newPlacesIn, newBoxes})</script></actions>
+        <default-response url="../../Imported" parameter-map="{importId:importId}"/><error-response url="."/>
+    </transition>
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').checkForm(importId)"/></actions>
+    <widgets>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <section name="ImportCheck" condition="!page.failure"><widgets>
+            <section-iterate name="CheckCounts" list="page.countList" entry="each"><widgets><label type="p" text="${each.words}"/></widgets></section-iterate>
+            <section name="AddThem" condition="page.hasWork"><widgets><form-single name="ImportAddForm" transition="add" map="page.values">
+                <field name="importId"><default-field><hidden/></default-field></field>
+                <field name="placesText"><conditional-field condition="page.missingPlacesText" title=""><label text="${page.missingPlacesText}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="newPlaces"><conditional-field condition="page.missingPlacesText" title="What about the places?"><radio><list-options list="page.placeWays" key="${key}" text="${text}"/></radio></conditional-field><default-field><ignored/></default-field></field>
+                <field name="newPlacesIn"><conditional-field condition="page.missingPlacesText &amp;&amp; page.mayMakePlaces &amp;&amp; page.homeOptions.length &gt; 1" title="New places are in"><drop-down><list-options list="page.homeOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><hidden/></default-field></field>
+                <field name="boxesText"><conditional-field condition="page.missingBoxesText" title=""><label text="${page.missingBoxesText}"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="newBoxes"><conditional-field condition="page.missingBoxesText" title="What about the boxes?"><radio><list-options list="page.boxWays" key="${key}" text="${text}"/></radio></conditional-field><default-field><ignored/></default-field></field>
+                <!-- a terminal does not come to the wizard's own button of the last step -->
+                <field name="submitButton"><conditional-field condition="sri.getRenderMode() === 'tui'" title="Add them##Belongings"><submit/></conditional-field><default-field><ignored/></default-field></field>
+            </form-single></widgets></section>
+            <form-list name="ImportRows" list="page.rowList" skip-form="true" paginate="false">
+                <field name="rowNumber"><header-field title="Row"/><default-field><display/></default-field></field>
+                <field name="name"><header-field title="Name"/><default-field><display/></default-field></field>
+                <field name="stateText"><header-field title="What happens"/><default-field><status-chip text="${stateText}" color="${stateColor}"/></default-field></field>
+                <field name="whyText"><header-field title="Why##Import"/><default-field><display/></default-field></field>
+                <field name="whereText"><header-field title="Where"/><default-field><display/></default-field></field>
+                <columns type="mobile"><column><field-ref name="rowNumber"/><field-ref name="name"/><field-ref name="stateText"/><field-ref name="whyText"/></column></columns>
+            </form-list>
+            <label type="p" condition="page.moreText" text="${page.moreText}"/>
+        </widgets></section>
+    </widgets>
+</screen>

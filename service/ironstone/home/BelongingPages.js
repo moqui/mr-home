@@ -809,7 +809,11 @@ const api = {
         setKind,
         leaveForm,
         leave,
-        bringBack
+        bringBack,
+        kindOptions,
+        peopleOptions,
+        currencies,
+        boxText
     },
     ...{boxes, boxOf, boxForm, saveBox, endBox, takeOut, putIn, scanned, newCode, pageOf, sendPhoto, warranties}
 }

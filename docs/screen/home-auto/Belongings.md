@@ -13,6 +13,19 @@ If the photo does not arrive, the thing is kept and you are told. Add the photo 
 you typed is still there: press **Save and next** again. It is not added twice, and
 what somebody else has changed on it since stays.
 
+### Bringing in a list
+
+Have you a list already, in a spreadsheet or another program? Save it there as a CSV file, press **Import** on Belongings and choose the
+file, or paste its lines. Then say what its columns are: most are found by their names. Before anything is added you see what
+becomes of every row, and what is wrong with one that is left out. Up to 1,000 rows go in at a time.
+
+Places and boxes are found by their names, a box by its number too, and a place in another as *House / Garage*. Those that are not here yet
+are made only when you say so. A car needs its kind beside its license plate.
+
+Afterwards you can save the rows that were left out as a file, put them right and bring them in. What is here already is not added twice
+and stays as it is now, also when the file says something else. **Take it back** deletes what the import added, within a day, but not what somebody
+else has changed since. Places and boxes that it made stay.
+
 ### Labels
 
 Tick things or boxes and choose **Print labels**, or press **Print a label** on the page of one. A label has its name, its number and a code. Who

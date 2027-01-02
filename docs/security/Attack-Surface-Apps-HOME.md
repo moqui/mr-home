@@ -286,6 +286,9 @@ another household is answered like one that is not there.
   set up), which tells this server's household from one of another server with the same id and is no secret: it gives no right. Who is not signed in signs in first. The page leads on only for who sees the record in that household. A
   label of another household, of a thing that is gone, of another server and of nothing have one and the same answer, and so has a scan of one in a field. What is printed is a name, a number and the code: no place, price, serial number or name of the household.
   `Belongings/Labels` needs `MAINTENANCE_RESOURCE_VIEW`; labels for boxes to come need `MAINTENANCE_RESOURCE_EDIT`.
+- **Import.** `Belongings/Import` takes a CSV of 2 MB, 1,000 rows and 100 columns at most, from who holds `MAINTENANCE_RESOURCE_EDIT`, which each step asks again and Mantle for each thing. A workbook, a picture or another binary file is refused. Between
+  the steps the file is in the person's own folder (`dbresource://ironstone/HomeBelongingImport`), which no page of HOME shows anybody else; its text is deleted once the things are added. A column of prices is offered and read only for who holds
+  `HOUSEHOLD_VALUE_VIEW`, and places are made only with `FACILITY_EDIT`. Cells are text, never counted, and the file of the rows that were left out guards what a spreadsheet would read as a formula. Nothing in it is looked up outside.
 - **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it and nobody else has changed it or added a file.
 - **The place or thing of a chore** is chosen with `MAINTENANCE_RESOURCE_VIEW`, asked in `store#Chore`. With Chores alone a person reads their names on the chore, without their ids, and keeps them.
 - **Vehicles** are belongings, read and changed by the same two permissions in the household of the page: their readings, fuel, papers, plate, VIN and who drives them. `Vehicles/asks`, which a form asks as
