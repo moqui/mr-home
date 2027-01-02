@@ -128,6 +128,10 @@ rules and not by what the person may do at work. BOSS's own pages answer a busin
 - **The calendar.** The calendars that take events are the person's own and the household's; an event is not put in a business's or another household's from there, by the forms, an import or a copy (`CalendarChoices.js`). An event that is not there and one that
   the person may not see have one answer, without an id. The forms say who sees an event of a calendar before it is saved, and "everyone" is no choice, as it would be everyone on the server. Rooms, equipment and the
   projected calendars of a business are not answered.
+- **Chores and House & car in the calendar** (`CalendarLayerServices.xml`, none of it remote) are off until the person turns one on, and then on their phone too, where others may read it. An event is a name and a day: no
+  person, place, number, note or link goes to a phone. A chore is there for who has it, and one that nobody has for who sees it on My chores; what somebody else has is not, a child's neither. Repairs and care are there with
+  `MAINTENANCE_VIEW`, and without it only the repairs that the person was given: who reported one is not told the day it is planned for. Papers need `MAINTENANCE_RESOURCE_VIEW`, which driving the vehicle does not give. A guest has nothing of House & car.
+  Each household is asked by the rights that the person has in it, an administrator like anybody else, and the calendar of who left has nothing of it at the next poll. What a phone has read before is the phone's.
 - **Files.** A request knows the household's drive, the person's own files, a shared drive that only people of the household are on, and what they shared with the person. One's own shared drive stays
   when somebody on it has left, so that they can be taken off it. The drive of the records, mirrors, drives
   kept in git, a business's and another household's are not there, for an administrator either (mr-mantle's `HouseholdFiles.js`, by which `get#DriveAccess` answers every service of the files). A guest has no drive of their

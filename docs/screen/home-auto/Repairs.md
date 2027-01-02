@@ -39,6 +39,12 @@ yours that are due or cannot wait. **Not today** puts one off until tomorrow for
 
 **Search** finds repairs by what is wrong, by the thing or the place, and by number, the open ones first.
 
+### In the calendar
+
+**House & car** under **Also show** in the calendar has the repairs that are planned, or due, on a day, the care that is due, and the last days of papers. It is off until you turn it on, and
+then on your phone too, if that syncs your calendars: whoever sees the phone can read what is broken. There is a name and a day, and no person, place or number. You find there what you see in Home & Auto: who
+sees only the repairs that they were given has those. A repair without a day is not there, nor is care whose day is only an estimate by the meter. What is done or dropped leaves.
+
 ### Who sees what
 
 Adults see all repairs. A child sees what they reported and, where who organizes the household allows repairs, what they were given. Who reported
