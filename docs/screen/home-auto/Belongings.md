@@ -13,10 +13,41 @@ If the photo does not arrive, the thing is kept and you are told. Add the photo 
 you typed is still there: press **Save and next** again. It is not added twice, and
 what somebody else has changed on it since stays.
 
+### Bringing in a list
+
+Have you a list already, in a spreadsheet or another program? Save it there as a CSV file, press **Import** on Belongings and choose the
+file, or paste its lines. Then say what its columns are: most are found by their names. Before anything is added you see what
+becomes of every row, and what is wrong with one that is left out. Up to 1,000 rows go in at a time.
+
+Places and boxes are found by their names, a box by its number too, and a place in another as *House / Garage*. Those that are not here yet
+are made only when you say so. A car needs its kind beside its license plate.
+
+Afterwards you can save the rows that were left out as a file, put them right and bring them in. Or bring in the whole list again: a row is
+here already when its number and its name are, or when all that it says is. It is not added twice, the thing stays as it is now, and the page
+names it. A row with the same name that says something else may be a thing you have: it is left out unless you choose it. Another list may
+have the same numbers: where only the number is the same, the row is new, and you can leave it out.
+
+If the connection breaks while things are added, open **Import** again and press **What became of it**. The page says how far it came, and
+**Go on** adds the rest. **Take it back** deletes what the import added, within a day, but not what you or somebody else has changed since,
+nor what somebody else has written a note about.
+Places and boxes that it made stay. The rows that were left out are deleted 7 days after you chose the file, or when you press **Delete this page**.
+
+### Labels
+
+Tick things or boxes and choose **Print labels**, or press **Print a label** on the page of one. A label has its name, its number and a code. Who
+scans the code with a phone and is of the household comes to its page, also once the thing is no longer yours; anybody else learns nothing
+from it. Choose the sheet of labels you have, and the first label on it that is still free. Print at 100 percent. Up to 300 are printed at once.
+
+You can also print labels before there are boxes: **Labels** on the page of the boxes, **Labels for boxes to come**. Write on them what
+you like and put them on. Who scans one then adds the box, and its number is filled in. The labels get the next numbers that are free. If you
+made labels that you do not use, **Count on from the boxes** gives their numbers out again.
+
+Labels have the address of your HOME in them. The page says which, and a phone has to find it.
+
 ### Finding things
 
 Type a part of the name, the maker, the serial number or the notes. **More ways to find** has the kind, whose it is, the place with
-everything in it, the box, and what you no longer have. **Photos** shows them as pictures. Scan a serial number or a barcode of a
+everything in it, the box, and what you no longer have. **Photos** shows them as pictures. Scan a label, a serial number or a barcode of a
 shop to open what has it. Nothing is looked up outside the household.
 
 **Search** at the top of every page finds belongings by name and serial number, boxes by name and number, and places by name. What you no
@@ -38,7 +69,8 @@ its page brings it back.
 
 ### Boxes
 
-A box has a number to write on it, a name, a photo and a place. Put things in on its page, by choosing or scanning them. When you
+A box has a number to write on it, a name, a photo and a place. Put things in on its page, by choosing or scanning them, or press **Move** on
+the page of a thing and scan the label of the box. When you
 move the box, everything in it moves along. Take a thing out and it stays at the place where the box is. An empty box can be ended.
 
 ### Who sees and changes what

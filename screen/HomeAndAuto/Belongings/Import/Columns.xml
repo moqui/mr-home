@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Step 2 of an import: what the columns of the file are, and how it writes numbers and days -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Columns" default-menu-index="2" menu-image="sym_o_view_column" menu-image-type="icon">
+    <parameter name="importId"/>
+    <transition name="save" method="post">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').saveColumns({importId, decimal, dayOrder, currencyUomId:fileCurrencyUomId,
+            columns:{assetName:of_assetName, place:of_place, box:of_box, kind:of_kind, whose:of_whose, itemCount:of_itemCount, manufacturerName:of_manufacturerName, modelName:of_modelName, modelYear:of_modelYear, serialNumber:of_serialNumber, shopBarcode:of_shopBarcode, licensePlate:of_licensePlate, vin:of_vin, acquiredDate:of_acquiredDate, acquiredFromName:of_acquiredFromName, acquireCost:of_acquireCost, acquireCostUomId:of_acquireCostUomId, warrantyThruDate:of_warrantyThruDate, comments:of_comments, reference:of_reference}})</script></actions>
+        <default-response url="../Check" parameter-map="{importId:importId}"/><error-response url="."/>
+    </transition>
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingImport.js').columnsForm(importId)"/></actions>
+    <widgets>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <section name="ImportColumns" condition="!page.failure"><widgets><container-box><box-header title="What are its columns?"/><box-body>
+            <label type="p" text="${page.fileText}"/>
+            <label type="p" text="Beside each column stands what its first lines have. What is left empty here is not brought in."/>
+            <form-single name="ImportColumnsForm" transition="save" map="page.values">
+                <field name="importId"><default-field><hidden/></default-field></field>
+                <field name="of_assetName"><default-field title="Name"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_place"><default-field title="Place##Home" tooltip="By its name, or with what it is in, as House / Garage"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_box"><default-field title="Box##Home" tooltip="By its number or its name"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_kind"><default-field title="Kind"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_whose"><default-field title="Whose"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_itemCount"><default-field title="How many##Belonging"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_manufacturerName"><default-field title="Maker"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_modelName"><default-field title="Model##Belonging"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_modelYear"><default-field title="Year##Model"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_serialNumber"><default-field title="Serial number"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_shopBarcode"><default-field title="Barcode of the shop"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_licensePlate"><default-field title="License plate" tooltip="Of a vehicle: its kind has to say that it is one"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_vin"><default-field title="Vehicle number (VIN)" tooltip="Of a vehicle: its kind has to say that it is one"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_acquiredDate"><default-field title="Bought on"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_acquiredFromName"><default-field title="Bought from"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_acquireCost"><conditional-field condition="page.seesValue" title="What it cost"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                <field name="of_acquireCostUomId"><conditional-field condition="page.seesValue" title="Currency"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                <field name="of_warrantyThruDate"><default-field title="Warranty until" tooltip="A day, or the word lifetime"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_comments"><default-field title="Notes"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="of_reference"><default-field title="Its number in the old list" tooltip="By it a thing is known again when you bring in the list another time"><drop-down allow-empty="true"><list-options list="page.columnOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="fileCurrencyUomId"><conditional-field condition="page.seesValue" title="Currency, where no column has it"><drop-down allow-empty="true"><list-options list="page.currencyOptions" key="${key}" text="${text}"/></drop-down></conditional-field><default-field><ignored/></default-field></field>
+                <field name="decimal"><default-field title="How the file writes numbers"><drop-down><list-options list="page.decimalOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field name="dayOrder"><default-field title="How the file writes days" tooltip="A day that starts with the year, as 2026-12-31, is always clear"><drop-down><list-options list="page.dayOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                <field-layout>
+                    <field-row><field-ref name="of_assetName"/><field-ref name="of_place"/></field-row>
+                    <field-row><field-ref name="of_box"/><field-ref name="of_kind"/></field-row>
+                    <field-row><field-ref name="of_whose"/><field-ref name="of_itemCount"/></field-row>
+                    <field-row><field-ref name="of_manufacturerName"/><field-ref name="of_modelName"/></field-row>
+                    <field-row><field-ref name="of_modelYear"/><field-ref name="of_serialNumber"/></field-row>
+                    <field-row><field-ref name="of_shopBarcode"/><field-ref name="of_licensePlate"/></field-row>
+                    <field-row><field-ref name="of_vin"/><field-ref name="of_acquiredDate"/></field-row>
+                    <field-row><field-ref name="of_acquiredFromName"/><field-ref name="of_acquireCost"/></field-row>
+                    <field-row><field-ref name="of_acquireCostUomId"/><field-ref name="of_warrantyThruDate"/></field-row>
+                    <field-row><field-ref name="of_comments"/><field-ref name="of_reference"/></field-row>
+                    <field-row><field-ref name="decimal"/><field-ref name="dayOrder"/></field-row>
+                    <field-ref name="fileCurrencyUomId"/><field-ref name="importId"/>
+                </field-layout>
+            </form-single>
+        </box-body></container-box></widgets></section>
+    </widgets>
+</screen>

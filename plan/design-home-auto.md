@@ -634,8 +634,9 @@ differ, and neither corrects the other.
 - **Photo first.** AddBelonging asks for a photo; the phone offers its camera (`file` with `accept="image/*"`). A photo
   and a name are enough. The place stays chosen from one item to the next, so a room takes minutes. Everything else can
   wait. A photo that does not arrive or is refused loses neither the thing nor what was typed, and the page says which.
-- **Take back.** Who added a thing can take it back within a day, which deletes it with its photos, while no chore, plan,
-  work or part names it and nobody else has changed it or added a file. After that it is *No longer ours*, which keeps its history.
+- **Take back.** Who added a thing can take it back within a day, which deletes it with its photos and their own
+  notes, while no chore, plan, work, part or tag names it and nobody else has changed it, added a file, written about it or
+  follows it. After that it is *No longer ours*, which keeps its history.
 - **Scan.** A label of the household's opens the thing or box. A shop's barcode is kept with the item (`HA-BELONGING`)
   and finds others of the same kind in this household. No outside product lookup is made (§17).
 - **Boxes.** A box is a `Container` with a number, a name, a photo and a place. "Put in a box" sets `containerId`. A box
@@ -644,7 +645,13 @@ differ, and neither corrects the other.
   (`beside` in HouseholdResources.js). An empty box can be ended and used again; one with things in it is not ended. The
   box says the place: taking a thing out leaves it where the box stands.
 - **Labels** (`next`): QR labels for things and boxes, in sizes for ordinary label sheets, holding the HOME link. BOSS's
-  asset tags hold BOSS's link, so HOME has its own (`HA-LABELS`). A label can be printed first and given to a box later.
+  asset tags hold BOSS's link, so HOME has its own (`HA-LABELS`). A label has the name, the number and the code, and nothing
+  private. Its link names the household, the record and a mark of the household, so that a label of another server that has
+  the same ids is not taken for one of here. A label of another household, of a record that was deleted and of nothing is one answer;
+  that of a thing that was sold or given away still opens its page, for who may see it.
+  A label can be printed first and given to a box later: it has the number of a box to come. Who may change belongings
+  scans it to add that box, or gives the number to a box that is there. The numbers of labels are given out when they are
+  asked for, so that two people never get the same, and are not offered for other boxes until somebody sets them back.
 
 ### 6.4 Lending, selling, giving away
 
@@ -712,9 +719,9 @@ differ, and neither corrects the other.
 
 - **BoxDetail:** name, number, photo, place, and its contents as a list with Take out. Scanning a thing on this page
   puts it in; before there are labels, by its serial number or shop barcode. Services `store#Box`, `find#Boxes`, `move#Belongings`. Needs `HA-PLACES`, `HA-MOVE`.
-- **BelongingLabels:** the chosen things or boxes, code kind and label size, as BOSS's
-  [AssetTags](../../mr-boss/screen/Maintenance/Equipment/AssetTags.xml) does with `ec.resource.barcodeSvg`. Needs
-  `HA-LABELS`.
+- **BelongingLabels:** the chosen things and boxes, the sheet and the first free label on it, as BOSS's
+  [AssetTags](../../mr-boss/screen/Maintenance/Equipment/AssetTags.xml) does with `ec.resource.barcodeSvg`. The code is always QR, as
+  a bar code has no room for an address. Labels for boxes to come are made here too. Prints in the browser, or a PDF. Needs `HA-LABELS`.
 - **Loans:** two lists, Lent and Borrowed, by return date, each with **It's back**. Needs `HA-LOAN`.
 - **InsuranceList:** a report by home and room: photo, name, maker and model, serial number, bought, latest replacement
   value, and the total in the household's currency, with what has no value counted beside it. Printed as PDF, or CSV.
@@ -1251,11 +1258,11 @@ BOSS's own [Maintenance research](../../mr-boss/plan/research-maintenance.md) co
 | Output | Kind | From | Notes |
 | --- | --- | --- | --- |
 | Insurance list | PDF and CSV | InsuranceList | Photos and values; only with `HOUSEHOLD_VALUE_VIEW` |
-| Labels | PDF | BelongingLabels | QR with the HOME link; the name in print below it |
+| Labels | Print and PDF | BelongingLabels | QR with the HOME link; the name and the number in print beside it |
 | Thing or vehicle history | PDF and CSV | BelongingDetail, VehicleDetail | For a buyer or an insurer. Prices left out unless chosen |
 | Chore week | PDF | Everyone | For the fridge door: names, chores and days, nothing about last week |
 | Chore list, belongings, fuel and readings | CSV | Each list | What the viewer may see |
-| Belongings import | CSV | BelongingImport | Mapping of columns, a preview, then create; place and box by name; a second run with the same file updates by its import reference |
+| Belongings import | CSV | BelongingImport | Mapping of columns, a look at every row, then create; place and box by name, made only when the person says so. A row that was brought in before, by its number in the old list and its name together or by all it says, adds nothing and changes nothing: what somebody put right here since is not undone by an old file. A row of the same name that says something else in one or two places may be the same: it is left out until the person chooses it. A number that another thing has makes no row the same, as two lists may both begin with 1. Each thing is written down as the import's while it is added, so that an import that was interrupted goes on and can be taken back. It is taken back by the rule of *Take back* (§6.3), and what anybody has changed since stays. What is kept of an import is deleted after 7 days. A plate or a VIN is taken for a thing whose kind is a vehicle, and else the row is left out and says so |
 | Vehicle import | CSV | VehicleDetail, `later` | Readings and fuel entries exported from another log |
 | Chores by calendar | CalDAV | Tasks collection, and the layers of §1.3 | §4.4 |
 

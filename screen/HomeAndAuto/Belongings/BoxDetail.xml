@@ -47,6 +47,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <container style="col-12 col-sm-auto row q-gutter-sm">
                     <link url="../../Places/PlaceDetail/Here" text="${box.placeName}" icon="sym_o_home" tooltip="Go to ${box.placeName}, where this box stands" link-type="anchor-button" style="m-touch" parameter-map="{facilityId:box.facilityId}"/>
                     <dynamic-dialog id="EditBoxDialog" button-text="Edit or move" icon="sym_o_edit" type="default" button-style="m-touch" title="${box.boxLabel}" width="480" transition="../BoxForm" condition="page.mayEdit" parameter-map="{containerId:containerId}"/>
+                    <link url="../Labels" text="Print a label" icon="sym_o_qr_code_2" link-type="anchor-button" style="m-touch" condition="!box.isEnded" parameter-map="{boxIds:containerId, assetIds:null, startAt:null, firstNumber:null, labelCount:null}"/>
                     <link url="end" text="No longer in use" icon="sym_o_block" link-type="hidden-form-link" style="m-touch" condition="page.mayEdit &amp;&amp; !box.thingCount" parameter-map="{containerId:containerId, expectedRevision:box.revision, isEnded:'Y'}"/>
                     <link url="end" text="Use it again" icon="sym_o_undo" link-type="hidden-form-link" style="m-touch" condition="page.mayUse" parameter-map="{containerId:containerId, expectedRevision:box.revision, isEnded:'N'}"/>
                 </container>

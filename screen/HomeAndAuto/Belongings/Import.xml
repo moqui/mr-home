@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Things from a list that somebody has in another program, as a CSV file (plan/design-home-auto.md §13 BelongingImport; service/ironstone/home/BelongingImport.js): the file, what its columns are, and a look at
+    every row before anything is added. What was chosen is kept in the person's own folder between the steps (importId). Imported.xml says what was done. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Import belongings" default-menu-include="false">
+    <parameter name="importId"/>
+    <subscreens default-item="File"/>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col-12 col-sm"><label type="h5" text="Bring in a list"/></container>
+            <container style="col-12 col-sm-auto"><link url="../Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" style="m-touch" parameter-map="{facilityId:null, containerId:null}"/></container>
+        </container>
+        <subscreens-panel id="BelongingImportWizard" type="wizard" finish-text="Add them##Belongings"/>
+    </widgets>
+</screen>

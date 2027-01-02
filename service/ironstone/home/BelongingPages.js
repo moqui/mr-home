@@ -7,6 +7,7 @@ const households = ec.resource.script("component://mr-mantle/service/mantle/part
 const pages = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
 const {says, call, list, hasApp, capabilities, part, ofPage, counted, THINGS, todayHere, dayText, pathOf, tellPoints} = pages
 const {plain} = ec.resource.script("component://mr-home/service/ironstone/home/TypedNumbers.js")
+const labels = () => ec.resource.script("component://mr-home/service/ironstone/home/BelongingLabels.js")
 const meters = () => ec.resource.script("component://mr-mantle/service/mantle/product/BelongingMeters.js")
 const BELONGINGS = "mantle.product.BelongingServices."
 const CHORES = "mantle.work.ChoreServices."
@@ -485,8 +486,25 @@ function told(out, words) {
     if (out.isChanged && words) tell(words)
     tellPoints(out)
 }
-// Things (assetIds) at a place or in a box. revisions: what the page had of them, as JSON
-function move({assetIds, facilityId, containerId, revisions}) {
+// The box of a form: what was scanned, or typed there and not entered, goes before what was chosen. null where that is no box
+function boxScanned({containerId, scanned: found, scanText}) {
+    if (text(found).startsWith("box:")) return text(found).slice(4)
+    if (!text(scanText)) return text(containerId)
+    const boxList = scanned(scanText, "box")
+    if (boxList.length === 1) return boxList[0].id.slice(4)
+    ec.message.addError(
+        L(
+            boxList.length
+                ? "More than one box has that number. Choose the box instead"
+                : "No box of the household has that label or number. Choose the box instead"
+        )
+    )
+    return null
+}
+// Things (assetIds) at a place or in a box, which may be scanned. revisions: what the page had of them, as JSON
+function move({assetIds, facilityId, revisions, ...box}) {
+    const containerId = boxScanned(box)
+    if (ec.message.hasError()) return
     checkBox({facilityId, containerId})
     if (ec.message.hasError()) return
     const assetIdList = idsOf(assetIds)
@@ -610,7 +628,8 @@ function boxOf(containerId, {pageIndex} = {}) {
         thingList: list(things.out?.belongingList).map(each => withPhoto(each, each.assetName))
     }
 }
-function boxForm({containerId, facilityId}) {
+// wanted: the number of a label that was printed for a box to come
+function boxForm({containerId, facilityId, wanted}) {
     const {out, failure} = part(BELONGINGS + "find#Boxes", ofPage({containerId: textOrNull(containerId), pageSize: 1}))
     const box = text(containerId) ? list(out?.boxList)[0] : null
     if (failure || !out?.mayEdit || (text(containerId) && (!box || box.isEnded)))
@@ -623,7 +642,7 @@ function boxForm({containerId, facilityId}) {
         values: {
             containerId: box?.containerId || "",
             expectedRevision: box?.revision || "",
-            boxNumber: box ? box.boxNumber : out.nextBoxNumber,
+            boxNumber: box ? box.boxNumber : text(wanted) || labels().nextNumber(out.nextBoxNumber),
             boxName: box?.boxName || "",
             facilityId: placeId,
             pageOperationKey: ec.user.randomString(24)
@@ -676,25 +695,41 @@ function putIn({containerId, assetIds, scanned}) {
 }
 
 // ===== scans =====
-// What a code names here: [{identityType, id, label, detail}] of things and boxes, the id with its kind before it. kind: one of them alone
+// What a code names here: [{identityType, id, label, detail}] of things and boxes, the id with its kind before it. kind: one of them alone. A label of HOME's names one thing or one box, or for
+// who may add it the box that it waits for (number:), and one of elsewhere nothing
 function scanned(code, kind) {
     const words = text(code)
     if (!words) return []
+    const label = labels().read(words)
+    if (label) return labelled(labels().recordOf(label), kind)
     const things = kind === "box" ? [] : call(BELONGINGS + "find#Belongings", ofPage({code: words, pageSize: 10})).belongingList
     const found = kind === "thing" ? [] : call(BELONGINGS + "find#Boxes", ofPage({code: words, pageSize: 10})).boxList
+    return [...list(found).map(boxFound), ...list(things).map(thingFound)]
+}
+const boxFound = row => ({
+    identityType: L("Box##Home"),
+    id: "box:" + row.containerId,
+    label: boxText(row),
+    detail: row.placeName || ""
+})
+const thingFound = row => ({
+    identityType: L("Thing"),
+    id: "thing:" + row.assetId,
+    label: row.assetName,
+    detail: whereText(row)
+})
+// What is gone is opened by its label, and nothing is done with it
+function labelled({box, thing, number, mayEdit}, kind) {
+    if (box) return kind === "thing" || (kind && box.isEnded) ? [] : [boxFound(box)]
+    if (thing) return kind === "box" || (kind && thing.isGone) ? [] : [thingFound(thing)]
+    if (!number || kind || !mayEdit) return []
     return [
-        ...list(found).map(row => ({
+        {
             identityType: L("Box##Home"),
-            id: "box:" + row.containerId,
-            label: boxText(row),
-            detail: row.placeName || ""
-        })),
-        ...list(things).map(row => ({
-            identityType: L("Thing"),
-            id: "thing:" + row.assetId,
-            label: row.assetName,
-            detail: whereText(row)
-        }))
+            id: "number:" + number,
+            label: says("Box ${number}", {number}),
+            detail: L("It is not there yet. Open it to add it")
+        }
     ]
 }
 // A barcode for a new thing is taken as it is. What has it already is said, as it may be the same one
@@ -713,9 +748,11 @@ function newCode(code) {
         }
     ]
 }
-// The page of what was scanned, {parameters, isVehicle}: of a box (containerId) or a thing (assetId)
+// The page of what was scanned, {parameters, isVehicle}: of a box (containerId), a thing (assetId), or of a box to add (wanted, its number)
 function pageOf(code) {
-    const [kind, id] = text(code).split(":")
+    const [kind, ...rest] = text(code).split(":")
+    const id = rest.join(":")
+    if (kind === "number") return {parameters: {wanted: id, containerId: null, facilityId: null}, isNew: true}
     if (kind === "box") return {parameters: {containerId: id}, isVehicle: false}
     const thing = part(BELONGINGS + "get#Belonging", ofPage({assetId: id})).out?.belonging
     return {parameters: {assetId: id}, isVehicle: thing?.isVehicle === true}
@@ -772,7 +809,11 @@ const api = {
         setKind,
         leaveForm,
         leave,
-        bringBack
+        bringBack,
+        kindOptions,
+        peopleOptions,
+        currencies,
+        boxText
     },
     ...{boxes, boxOf, boxForm, saveBox, endBox, takeOut, putIn, scanned, newCode, pageOf, sendPhoto, warranties}
 }

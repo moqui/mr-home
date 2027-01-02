@@ -493,7 +493,9 @@ accounts can change the move (§3.4).
 The rule is enforced twice: in the Mantle services that answer Money, by an explicit list of accounts, and in the entity
 filters, so that a path nobody thought of finds nothing. An entity filter alone is not enough, since services with
 authorization disabled pass it. Money's own entities say `generic-access="none"`, as Media's do: entity REST, the data
-tools, exports, imports and Assist's reading of records refuse them for everybody.
+tools, exports, imports and Assist's reading of records refuse them for everybody. One way is left: an export by who holds
+the sealed right `ADMIN_BACKUP_DOWNLOAD`, which the framework's `ADMIN` group has from the start, is a full backup and has
+all there is (§9.3).
 
 | Path | What it shows today | What changes |
 | --- | --- | --- |
@@ -1218,7 +1220,7 @@ young child the adult is the owner and shares it with the child; giving it over 
 | Organizer, access administrator | Nothing. Household shows that the person has Money, not whether they have private accounts |
 | Holder of `PERSONAL_FINANCE_MANAGE` | Nothing. Categories, the shared budget and the books' setup only |
 | A person's own BOSS rights | Nothing (§4.4) |
-| A user of the framework's `ADMIN` group, signed in | Nothing through Money, whose services have no exception for `ADMIN`, nor through BOSS and Mantle's REST API (`HC-ADMINVIEW`), nor the data tools for Money's own records (`generic-access="none"`). System and Tools still show the ledger's days and amounts, the bank's lines, file names and, by SQL, everything, and such a user can sign in as another person. The audit log there keeps days, amounts and who did it, of statements and transactions, also after somebody erased their words (§4.5) |
+| A user of the framework's `ADMIN` group, signed in | Nothing through Money, whose services have no exception for `ADMIN`, nor through BOSS and Mantle's REST API (`HC-ADMINVIEW`), nor the data tools for Money's own records (`generic-access="none"`). Tools' Export gives the group everything all the same, payees and notes too, as its right `ADMIN_BACKUP_DOWNLOAD` makes it a full backup: the next row. System and Tools still show the ledger's days and amounts, the bank's lines, file names and, by SQL, everything, and such a user can sign in as another person. The audit log there keeps days, amounts and who did it, of statements and transactions, also after somebody erased their words (§4.5) |
 | Whoever runs the server or holds a backup | Everything stored: days, amounts, payees, notes, receipts, and the last four digits of an account's number, never the whole |
 
 The last two rows are written, in short, behind "Who can see this?" on every account. The operator should keep a
