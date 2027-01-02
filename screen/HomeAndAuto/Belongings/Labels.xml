@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Labels to print for things and boxes, and for boxes to come (plan/design-home-auto.md §6.3, §6.5 BelongingLabels; service/ironstone/home/BelongingLabels.js). The lists and the pages of a thing and a box
+    open it with what is chosen, and more is chosen here. The first few are shown with their codes; Print and PDF are the whole sheets, each label at its place. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Labels" default-menu-include="false">
+    <!-- firstNumber and labelCount: labels for boxes to come -->
+    <parameter name="assetIds"/><parameter name="boxIds"/><parameter name="sheet"/><parameter name="startAt"/><parameter name="firstNumber"/><parameter name="labelCount"/>
+    <!-- a post, as what is chosen is too long for an address -->
+    <transition name="show" method="post">
+        <actions><set field="labels" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js')"/>
+            <set field="assetIds" from="labels.idsOf(assetIds).join() || null"/><set field="boxIds" from="labels.idsOf(boxIds).join() || null"/></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="blank" method="post">
+        <actions><set field="made" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').makeBlank({firstNumber, labelCount})"/></actions>
+        <default-response url="." parameter-map="{assetIds:null, boxIds:null, startAt:null, sheet:sheet || null, firstNumber:made.firstNumber || null, labelCount:made.labelCount || null}"/><error-response url="."/>
+    </transition>
+    <transition name="print" method="get" read-only="true">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').sendPrint({assetIds, boxIds, sheet, startAt, firstNumber, labelCount})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="pdf" method="get" read-only="true">
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').sendPdf({assetIds, boxIds, sheet, startAt, firstNumber, labelCount})</script></actions>
+        <default-response type="none"/>
+    </transition>
+
+    <actions><set field="page" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').page({assetIds, boxIds, sheet, startAt, firstNumber, labelCount})"/></actions>
+    <widgets>
+        <container style="row items-center q-col-gutter-sm q-mb-sm">
+            <container style="col-12 col-sm"><label type="h5" text="Labels"/></container>
+            <container style="col-12 col-sm-auto row q-gutter-sm">
+                <link url="print" url-type="transition" text="Print" icon="sym_o_print" link-type="anchor-button" btn-type="primary" style="m-touch" target-window="_blank" condition="page.hasLabels" parameter-map="page.values"/>
+                <link url="pdf" url-type="transition" text="PDF" icon="sym_o_picture_as_pdf" link-type="anchor-button" style="m-touch" target-window="_blank" condition="page.hasLabels" parameter-map="page.values"/>
+                <link url="../Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" style="m-touch" parameter-map="{facilityId:null, containerId:null}"/>
+                <link url="../Boxes" text="Boxes" icon="sym_o_inventory_2" link-type="anchor-button" style="m-touch"/>
+            </container>
+        </container>
+        <label type="p" condition="page.failure" text="${page.failure}"/>
+        <section name="LabelChoice" condition="!page.failure"><widgets>
+            <label type="p" text="A label has the name and the number of a thing or a box, and a code. Who scans the code with a phone and is of this household comes to its page. Anybody else learns nothing from it."/>
+            <container style="row q-col-gutter-md items-start">
+                <container style="col-12 col-md-6">
+                    <container-box><box-header title="What gets a label?"/><box-body>
+                        <form-single name="LabelsFor" transition="show" map="page.values">
+                            <field name="assetIds"><default-field title="Things"><drop-down allow-multiple="true" allow-empty="true"><list-options list="page.thingOptions" key="${key}" text="${text}"/>
+                                <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'thing'}"/></drop-down></default-field></field>
+                            <field name="boxIds"><default-field title="Boxes"><drop-down allow-multiple="true" allow-empty="true"><list-options list="page.boxOptions" key="${key}" text="${text}"/>
+                                <dynamic-options transition="../choices" server-search="true" min-length="0" parameter-map="{choice:'box'}"/></drop-down></default-field></field>
+                            <field name="sheet"><default-field title="Sheet of labels"><drop-down><list-options list="page.sheetOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                            <field name="startAt"><conditional-field condition="page.isSheet" title="First free label on the sheet" tooltip="Of a sheet that was begun: 1 is at the top left, and it counts to the right"><text-line size="5" input-type="number"/></conditional-field><default-field><ignored/></default-field></field>
+                            <!-- the labels for boxes to come stay beside what is chosen -->
+                            <field name="firstNumber"><default-field><hidden/></default-field></field>
+                            <field name="labelCount"><default-field><hidden/></default-field></field>
+                            <field name="submitButton"><default-field title="Show" container-style="m-touch"><submit/></default-field></field>
+                        </form-single>
+                    </box-body></container-box>
+                </container>
+                <section name="BlankLabels" condition="page.mayEdit"><widgets><container style="col-12 col-md-6">
+                    <container-box><box-header title="Labels for boxes to come"/><box-body>
+                        <label type="p" text="Each has a number and a line to write on. Put one on a box whenever you like: who scans it then adds the box."/>
+                        <form-single name="LabelsToCome" transition="blank" map="page.blankValues">
+                            <field name="labelCount"><default-field title="How many##Labels" required="true"><text-line size="5" input-type="number"/></default-field></field>
+                            <field name="firstNumber"><default-field title="First number" required="true" tooltip="The next one that is free. Give another to print labels again"><text-line size="8" input-type="number"/></default-field></field>
+                            <field name="sheet"><default-field title="Sheet of labels"><drop-down><list-options list="page.sheetOptions" key="${key}" text="${text}"/></drop-down></default-field></field>
+                            <field name="submitButton"><default-field title="Make them##Labels" container-style="m-touch"><submit/></default-field></field>
+                            <field-layout><field-row><field-ref name="labelCount"/><field-ref name="firstNumber"/></field-row><field-ref name="sheet"/><field-ref name="submitButton"/></field-layout>
+                        </form-single>
+                    </box-body></container-box>
+                </container></widgets></section>
+            </container>
+            <label type="p" condition="page.missedText" text="${page.missedText}"/>
+            <label type="p" condition="page.cutText" text="${page.cutText}"/>
+            <section name="LabelsShown" condition="page.hasLabels"><widgets>
+                <label type="h6" text="${page.countText}"/>
+                <container style="row q-col-gutter-sm">
+                    <section-iterate name="LabelCards" list="page.shownList" entry="each"><widgets>
+                        <container style="col-12 col-sm-6 col-md-4 col-lg-3"><container style="row no-wrap items-center bg-white text-black rounded-borders q-pa-xs">
+                            <render-mode>
+                                <text type="qvt"><![CDATA[<div class="col-auto">${each.codeSvg}</div>]]></text>
+                                <text type="html"><![CDATA[<div>${each.codeSvg}</div>]]></text>
+                                <text type="tui"><![CDATA[${JSON.stringify({t: "text", text: each.link})}]]></text>
+                            </render-mode>
+                            <container style="col q-pl-xs m-wrap-anywhere">
+                                <label type="div" style="text-weight-bold" text="${each.name}" condition="each.name"/>
+                                <label type="div" text="${each.numberText}"/>
+                            </container>
+                        </container></container>
+                    </widgets></section-iterate>
+                </container>
+                <label type="p" condition="page.moreText" text="${page.moreText}"/>
+                <label type="p" style="q-mt-md" text="Print at 100 percent, not fitted to the page, or the labels move from their places. Try a sheet of plain paper first."/>
+                <label type="p" style="m-muted m-wrap-anywhere" text="${page.rootText}"/>
+                <label type="p" style="text-negative" condition="page.isLocal" text="No other device finds the server at that address. Whoever looks after the server sets its address first, and then the labels are printed."/>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

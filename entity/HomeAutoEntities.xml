@@ -21,6 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
         <field name="paperDays" type="number-integer" enable-audit-log="update"><description>How many days before a paper ends it is told</description></field>
         <field name="warrantyDays" type="number-integer" enable-audit-log="update"><description>The same of a warranty</description></field>
         <field name="lookPartyId" type="id" enable-audit-log="update"><description>Who looks at a chore that asks for a look where nobody else is chosen; empty: anyone who may. It gives them nothing, and counts only while they may look</description></field>
+        <field name="lastLabelNumber" type="number-integer"><description>The highest number on a label that was printed for a box to come (BelongingLabels.js): the number of the next box comes after it</description></field>
         <relationship type="one" title="Organization" related="mantle.party.Party" short-alias="organization"><key-map field-name="organizationPartyId" related="partyId"/></relationship>
         <!-- who is in the household, as of its profile -->
         <relationship type="one" related="mantle.party.HouseholdProfile" short-alias="profile" filter-through="all"/>

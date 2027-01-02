@@ -13,10 +13,21 @@ If the photo does not arrive, the thing is kept and you are told. Add the photo 
 you typed is still there: press **Save and next** again. It is not added twice, and
 what somebody else has changed on it since stays.
 
+### Labels
+
+Tick things or boxes and choose **Print labels**, or press **Print a label** on the page of one. A label has its name, its number and a code. Who
+scans the code with a phone and is of the household comes to its page; anybody else learns nothing from it. Choose the sheet of labels
+you have, and the first label on it that is still free. Print at 100 percent.
+
+You can also print labels before there are boxes: **Labels** on the page of the boxes, **Labels for boxes to come**. Write on them what
+you like and put them on. Who scans one then adds the box, and its number is filled in.
+
+Labels have the address of your HOME in them. The page says which, and a phone has to find it.
+
 ### Finding things
 
 Type a part of the name, the maker, the serial number or the notes. **More ways to find** has the kind, whose it is, the place with
-everything in it, the box, and what you no longer have. **Photos** shows them as pictures. Scan a serial number or a barcode of a
+everything in it, the box, and what you no longer have. **Photos** shows them as pictures. Scan a label, a serial number or a barcode of a
 shop to open what has it. Nothing is looked up outside the household.
 
 **Search** at the top of every page finds belongings by name and serial number, boxes by name and number, and places by name. What you no
@@ -38,7 +49,8 @@ its page brings it back.
 
 ### Boxes
 
-A box has a number to write on it, a name, a photo and a place. Put things in on its page, by choosing or scanning them. When you
+A box has a number to write on it, a name, a photo and a place. Put things in on its page, by choosing or scanning them, or press **Move** on
+the page of a thing and scan the label of the box. When you
 move the box, everything in it moves along. Take a thing out and it stays at the place where the box is. An empty box can be ended.
 
 ### Who sees and changes what

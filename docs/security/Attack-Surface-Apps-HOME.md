@@ -282,6 +282,10 @@ another household is answered like one that is not there.
   record, and is refused when it is no picture.
 - **Scans and choices.** A code that is scanned or typed is looked up among the household's own things and boxes, and nothing is asked outside. `Belongings/choices` and `Chores/ChoreForm/resources` answer 30 rows
   at most, and none to who lacks `MAINTENANCE_RESOURCE_VIEW`.
+- **Labels.** `HomeAndAuto/Label` is where the code of a printed label leads. It names a household, a record or the number of a box, and a mark (the start of a digest of the household's id and the time it was
+  set up), which tells this server's household from one of another server with the same id and is no secret: it gives no right. Who is not signed in signs in first. The page leads on only for who sees the record in that household. A
+  label of another household, of a thing that is gone, of another server and of nothing have one and the same answer, and so has a scan of one in a field. What is printed is a name, a number and the code: no place, price, serial number or name of the household.
+  `Belongings/Labels` needs `MAINTENANCE_RESOURCE_VIEW`; labels for boxes to come need `MAINTENANCE_RESOURCE_EDIT`.
 - **Take back** deletes a thing for good: for who added it, within a day, and while nothing else names it and nobody else has changed it or added a file.
 - **The place or thing of a chore** is chosen with `MAINTENANCE_RESOURCE_VIEW`, asked in `store#Chore`. With Chores alone a person reads their names on the chore, without their ids, and keeps them.
 - **Vehicles** are belongings, read and changed by the same two permissions in the household of the page: their readings, fuel, papers, plate, VIN and who drives them. `Vehicles/asks`, which a form asks as

@@ -644,7 +644,11 @@ differ, and neither corrects the other.
   (`beside` in HouseholdResources.js). An empty box can be ended and used again; one with things in it is not ended. The
   box says the place: taking a thing out leaves it where the box stands.
 - **Labels** (`next`): QR labels for things and boxes, in sizes for ordinary label sheets, holding the HOME link. BOSS's
-  asset tags hold BOSS's link, so HOME has its own (`HA-LABELS`). A label can be printed first and given to a box later.
+  asset tags hold BOSS's link, so HOME has its own (`HA-LABELS`). A label has the name, the number and the code, and nothing
+  private. Its link names the household, the record and a mark of the household, so that a label of another server that has
+  the same ids is not taken for one of here. A label of another household, of something that is gone and of nothing is one answer.
+  A label can be printed first and given to a box later: it has the number of a box to come. Who may change belongings
+  scans it to add that box, or gives the number to a box that is there. The numbers that were printed are not offered for other boxes.
 
 ### 6.4 Lending, selling, giving away
 
@@ -712,9 +716,9 @@ differ, and neither corrects the other.
 
 - **BoxDetail:** name, number, photo, place, and its contents as a list with Take out. Scanning a thing on this page
   puts it in; before there are labels, by its serial number or shop barcode. Services `store#Box`, `find#Boxes`, `move#Belongings`. Needs `HA-PLACES`, `HA-MOVE`.
-- **BelongingLabels:** the chosen things or boxes, code kind and label size, as BOSS's
-  [AssetTags](../../mr-boss/screen/Maintenance/Equipment/AssetTags.xml) does with `ec.resource.barcodeSvg`. Needs
-  `HA-LABELS`.
+- **BelongingLabels:** the chosen things and boxes, the sheet and the first free label on it, as BOSS's
+  [AssetTags](../../mr-boss/screen/Maintenance/Equipment/AssetTags.xml) does with `ec.resource.barcodeSvg`. The code is always QR, as
+  a bar code has no room for an address. Labels for boxes to come are made here too. Prints in the browser, or a PDF. Needs `HA-LABELS`.
 - **Loans:** two lists, Lent and Borrowed, by return date, each with **It's back**. Needs `HA-LOAN`.
 - **InsuranceList:** a report by home and room: photo, name, maker and model, serial number, bought, latest replacement
   value, and the total in the household's currency, with what has no value counted beside it. Printed as PDF, or CSV.
@@ -1224,7 +1228,7 @@ BOSS's own [Maintenance research](../../mr-boss/plan/research-maintenance.md) co
 | Output | Kind | From | Notes |
 | --- | --- | --- | --- |
 | Insurance list | PDF and CSV | InsuranceList | Photos and values; only with `HOUSEHOLD_VALUE_VIEW` |
-| Labels | PDF | BelongingLabels | QR with the HOME link; the name in print below it |
+| Labels | Print and PDF | BelongingLabels | QR with the HOME link; the name and the number in print beside it |
 | Thing or vehicle history | PDF and CSV | BelongingDetail, VehicleDetail | For a buyer or an insurer. Prices left out unless chosen |
 | Chore week | PDF | Everyone | For the fridge door: names, chores and days, nothing about last week |
 | Chore list, belongings, fuel and readings | CSV | Each list | What the viewer may see |

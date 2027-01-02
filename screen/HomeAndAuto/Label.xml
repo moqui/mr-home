@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where the code of a label leads (plan/design-home-auto.md §6.3; service/ironstone/home/BelongingLabels.js open): on to the page of the box or the thing, or for a label that was printed for a box to come, to
+    adding it. What leads to nothing here, as a label of another household, is one line, whatever it is of. Outside the household's choice of HouseholdRoot.js, which would say which household that is. -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        default-menu-title="Label##Box" default-menu-include="false" history="false">
+    <parameter name="containerId"/><parameter name="assetId"/><parameter name="number"/><parameter name="mark"/>
+    <!-- here and not in actions, as it leads on to another page before anything is drawn -->
+    <always-actions><set field="label" from="ec.resource.script('component://mr-home/service/ironstone/home/BelongingLabels.js').open({containerId, assetId, number, mark})"/></always-actions>
+    <widgets>
+        <section name="LabelNothing" condition="label.nothing"><widgets>
+            <label type="p" text="${label.nothing}"/>
+            <link url="//HomeAndAuto/Belongings/Find" text="Belongings" icon="sym_o_package_2" link-type="anchor-button" style="m-touch" condition="householdPartyId &amp;&amp; !notice"/>
+        </widgets></section>
+        <section name="LabelToCome" condition="label.number"><widgets>
+            <label type="h5" text="${label.numberText}"/>
+            <label type="p" condition="!label.mayEdit" text="No box has this number yet."/>
+            <section name="AddIt" condition="label.mayEdit"><widgets>
+                <label type="p" text="No box has this number yet. Put the label on a box and add it here. A box that you have already gets the label by its number: change it under Edit on its page."/>
+                <container style="row q-gutter-sm">
+                    <link url="//HomeAndAuto/Belongings/BoxForm" text="Add this box" icon="sym_o_add" link-type="anchor-button" btn-type="primary" style="m-touch" parameter-map="{wanted:label.number, containerId:null, facilityId:null}"/>
+                    <link url="//HomeAndAuto/Belongings/Boxes" text="Boxes" icon="sym_o_inventory_2" link-type="anchor-button" style="m-touch" parameter-map="{words:null, isEnded:null}"/>
+                </container>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>
