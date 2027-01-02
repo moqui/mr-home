@@ -24,7 +24,7 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="saveHousehold" method="post">
         <service-call name="mantle.party.HouseholdServices.update#Household" in-map="{organizationPartyId:householdPartyId, householdName:(newName || ''), timeZone:timeZone, locale:(locale || ''),
-                unitSystemEnumId:unitSystemEnumId}"/>
+                unitSystemEnumId:unitSystemEnumId, weekStartDay:weekStartDay}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
         <default-response url="."/><error-response url="."/>
     </transition>
@@ -85,12 +85,15 @@ along with this software (see the LICENSE.md file). If not, see
             const geo = geoId => geoId ? ec.entity.find('moqui.basic.Geo').condition({geoId}).useCache(true).disableAuthz().one()?.geoName || geoId : ''
             const unit = home?.unitSystemEnumId || 'HusMetric'
             const address = home?.address
-            values = home ? {newName: home.householdName, timeZone: home.timeZone || '', locale: home.locale, unitSystemEnumId: unit} : {}
+            const weekStart = String(home?.weekStartDay || 1)
+            weekStarts = [['1', 'Monday'], ['7', 'Sunday'], ['6', 'Saturday']].map(([key, name]) => ({key, text: ec.l10n.localize(name)}))
+            values = home ? {newName: home.householdName, timeZone: home.timeZone || '', locale: home.locale, unitSystemEnumId: unit, weekStartDay: weekStart} : {}
             addressText = address ? [[address.address1, address.unitNumber].filter(Boolean).join(' '), [address.city, geo(address.stateProvinceGeoId), address.postalCode].filter(Boolean).join(' '),
                 geo(address.countryGeoId)].filter(Boolean).join(', ') : ''
             localeName = home?.locale ? Array.from(ec.l10n.getAvailableLocales()).find(row => row.locale === home.locale)?.name || home.locale : ec.l10n.localize('Not chosen')
             homeRows = home ? [['Name', home.householdName], ['Time zone', home.timeZone || ec.l10n.localize('Not chosen')], ['Language', localeName],
-                ['Units', ec.l10n.localize(unit === 'HusMetric' ? 'Metric' : 'US customary')]].map(([label, value]) => ({label: ec.l10n.localize(label), value})) : []
+                ['Units', ec.l10n.localize(unit === 'HusMetric' ? 'Metric' : 'US customary')],
+                ['The week starts on', weekStarts.find(row => row.key === weekStart)?.text]].map(([label, value]) => ({label: ec.l10n.localize(label), value})) : []
             // with the time of its record, so that another picture has another address and the page shows it
             const pictureOf = home?.hasPicture ? ec.entity.find('mantle.party.HouseholdProfile').condition('organizationPartyId', householdPartyId).useCache(false).disableAuthz().one() : null
             pictureUrl = pictureOf ? sri.buildUrl('picture').addParameter('v', String(Number(pictureOf.lastUpdatedStamp))).getUrlWithParams() : null
@@ -116,9 +119,10 @@ along with this software (see the LICENSE.md file). If not, see
                         <field name="locale"><default-field title="Language"><drop-down allow-empty="true"><list-options list="localeList" key="${locale}" text="${name}"/></drop-down></default-field></field>
                         <field name="unitSystemEnumId"><default-field title="Units"><drop-down><entity-options key="${enumId}" text="${description}">
                             <entity-find entity-name="moqui.basic.Enumeration" cache="true"><econdition field-name="enumTypeId" value="HouseholdUnitSystem"/><order-by field-name="sequenceNum"/></entity-find></entity-options></drop-down></default-field></field>
+                        <field name="weekStartDay"><default-field title="The week starts on" tooltip="For Everyone in Chores, and for turns that change each week"><drop-down><list-options list="weekStarts" key="${key}" text="${text}"/></drop-down></default-field></field>
                         <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
                         <field-layout><field-ref name="newName"/>
-                            <field-ref name="timeZone"/>
+                            <field-row><field-ref name="timeZone"/><field-ref name="weekStartDay"/></field-row>
                             <field-row><field-ref name="locale"/><field-ref name="unitSystemEnumId"/></field-row>
                             <field-ref name="submitButton"/></field-layout>
                         </form-single>

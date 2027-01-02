@@ -39,10 +39,10 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="save" method="post">
         <parameter name="choreId"/><parameter name="scheduleEnumId"/><parameter name="repeat"/><parameter name="everyDays"/><parameter name="everyWeeks"/><parameter name="everyMonths"/><parameter name="weekdays"/><parameter name="monthDay"/><parameter name="intervalQuantity"/><parameter name="intervalUomId"/><parameter name="firstDueDate"/><parameter name="dueTime"/><parameter name="passedEnumId"/>
-        <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="choreName"/><parameter name="who"/><parameter name="turnPartyIds"/><parameter name="instructions"/><parameter name="helpNote"/>
+        <parameter name="expectedRevision"/><parameter name="pageOperationKey"/><parameter name="choreName"/><parameter name="who"/><parameter name="turnPartyIds"/><parameter name="turnPeriodEnumId"/><parameter name="instructions"/><parameter name="helpNote"/>
         <parameter name="lookRequired"/><parameter name="lookReason"/><parameter name="lookPartyId"/><parameter name="hasResources"/><parameter name="facilityId"/><parameter name="assetId"/>
         <actions><script><![CDATA[
-            savedChoreId = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').save({choreId, expectedRevision, pageOperationKey, choreName, who, turnPartyIds,
+            savedChoreId = ec.resource.script('component://mr-home/service/ironstone/home/Chores.js').save({choreId, expectedRevision, pageOperationKey, choreName, who, turnPartyIds, turnPeriodEnumId,
                 scheduleEnumId, repeat, everyDays, everyWeeks, everyMonths, weekdays, monthDay, intervalQuantity, intervalUomId, firstDueDate, dueTime, passedEnumId, instructions, helpNote,
                 lookRequired, lookReason, lookPartyId, hasResources, facilityId, assetId})
             if (fromMenu === 'Y' && !ec.message.hasError()) ec.web.sendJsonResponse({choreId: savedChoreId, shownOn: ['/apps/Chores/MyChores', '/apps/Today/Home'], messageInfos: [{type: 'success', message: ec.resource.expand('Chore added: ${choreName}', '', {choreName}),
@@ -76,6 +76,8 @@ along with this software (see the LICENSE.md file). If not, see
                     <default-field><hidden/></default-field></field>
                 <field name="turnPartyIds"><conditional-field condition="form.hasWho" title="Which of you?"><check><list-options list="form.peopleOptions" key="${key}" text="${text}"/></check>
                     <visible-when field="who" value="turns,each"/></conditional-field><default-field><ignored/></default-field></field>
+                <field name="turnPeriodEnumId"><conditional-field condition="form.hasWho" title="When does the turn change?"><drop-down><list-options list="form.turnOptions" key="${key}" text="${text}"/></drop-down>
+                    <visible-when field="who" value="turns"/></conditional-field><default-field><ignored/></default-field></field>
                 <field name="scheduleEnumId"><default-field title="When?" container-style="m-touch"><radio><list-options list="form.scheduleOptions" key="${key}" text="${text}"/></radio></default-field></field>
                 <field name="repeat"><default-field title="How often?"><drop-down><list-options list="form.repeatOptions" key="${key}" text="${text}"/></drop-down>
                     <visible-when field="scheduleEnumId" value="ChsDays"/></default-field></field>
@@ -116,7 +118,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <visible-when field="lookRequired" value="Y"/></conditional-field><default-field><ignored/></default-field></field>
                 <field name="submitButton"><default-field container-style="m-touch" title="Save"><submit icon="sym_o_check"/></default-field></field>
                 <field-layout>
-                    <field-ref name="choreName"/><field-ref name="who"/><field-ref name="turnPartyIds"/>
+                    <field-ref name="choreName"/><field-ref name="who"/><field-ref name="turnPartyIds"/><field-ref name="turnPeriodEnumId"/>
                     <field-accordion active="false"><field-group title="More">
                         <field-ref name="scheduleEnumId"/><field-ref name="repeat"/><field-ref name="weekdays"/><field-ref name="monthDay"/><field-ref name="everyDays"/><field-ref name="everyWeeks"/><field-ref name="everyMonths"/>
                         <field-ref name="intervalQuantity"/><field-ref name="intervalUomId"/><field-ref name="firstDueDate"/><field-ref name="dueTime"/><field-ref name="passedEnumId"/><field-ref name="dates"/>

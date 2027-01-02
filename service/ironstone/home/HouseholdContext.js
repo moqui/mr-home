@@ -66,6 +66,7 @@ function getContext({householdPartyId, appKey}) {
         timeZone: account?.timeZone || profile?.timeZone || ec.user.defaultTimeZone,
         locale: account?.locale || profile?.locale || ec.user.defaultLocale,
         unitSystemEnumId: profile?.unitSystemEnumId || "HusMetric",
+        weekStartDay: Number(profile?.weekStartDay) || 1,
         currencyUomId: ec.user.currencyUomId || null
     }
 }

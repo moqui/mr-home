@@ -251,6 +251,9 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
 - **A guest** holds `CHORE_DO` alone: they see the chores that name them, with the name of a place or thing and no link, and of the people the ones on those chores. Any other chore is answered
   like one that is not there.
 - **A child** adds a chore for themself or for anyone, changes one that only they are on, and names nobody else. Nothing tells an adult what a child did, skipped or left.
+- **The week as a grid and its PDF** (`Everyone?as=grid`, `Everyone/pdf`) are `find#ChoreDays`, which finds the chores as `find#ChoreOccurrences` does: all of the household with `CHORE_VIEW`, else those that
+  name the person. Days to come name whose turn it is then, of the people on that chore. The PDF is made of the same rows as the page for the person who asks, is kept nowhere, and its address answers nobody outside the household, nor
+  somebody who left. Names are written as text in both (`HomeChoreGrid`, `ChoreRounds`).
 - **Files.** `Chores/RecordFiles` answers for a chore alone, whose files those read who see it and those change who change it (`create#ChoreContent`, `check#ChoreEditable`). The root (`RecordPanels.js`) has a list of the
   requests that it lets through, each for a chore, and refuses any other by its name, whatever is sent with it, before the panel runs: so also those for one's drives (`pickerData`, `pickerFolder`,
   `pickerSearch`, `addFromFiles`), whose files are Commons'. Chores alone is no way to a file of anything else.

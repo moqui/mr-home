@@ -122,7 +122,7 @@ a screen needs beyond its root.
 | Screen | Path | Archetype | Impl | Purpose | Main record | Reused | Roles | Scope | Context |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MyChores | `Chores/MyChores` | landing | xml | What I have to do, what anyone can take, what was asked of me | `Chore` with `ChoreOccurrence` | own | `CHORE_DO` | first | `WorkEffort workEffortId` of the open card |
-| Everyone | `Chores/Everyone` | board | xml | The household's week, by person and by day | `ChoreOccurrence` | own | `CHORE_VIEW` | first (list), next (week) | list find parameters |
+| Everyone | `Chores/Everyone` | board | xml | The household's week, by person and by day | `ChoreOccurrence` | own | `CHORE_VIEW` | first (list, then the week as a grid) | list find parameters |
 | ChoresFind | `Chores/Find` | list | xml | Every chore, its schedule and when it was last done | `Chore` | own | `CHORE_VIEW` | first | list find parameters |
 | ChoreDetail | `Chores/ChoreDetail` | detail | xml | One chore: instructions, schedule, people, history | `Chore` | own | `CHORE_VIEW`, or named on it | first | `Chore choreId` |
 | ChoreIdeas | `Chores/Ideas` | task | xml | Pick common and seasonal chores and add them | `HA-IDEAS` data | own | `CHORE_DO` | first | none |
@@ -309,7 +309,13 @@ A swap, help and a skip need nobody's approval, for a child as for an adult.
 is the one after hers. A person who is away is passed over for what is due up to the day they are back, also for an
 occurrence that is open when they say so, and keeps their place in the order; so is one who has left the household; if
 everyone is away, the occurrence is for anyone, as is that of a chore of one person who is away. An open one changes hands only
-while it is To do and whose turn it is still has it. Turns that change each week or month instead of each time are `next`.
+while it is To do and whose turn it is still has it.
+
+A turn changes each time, each week or each month (`turnPeriodEnumId`). A week or month is the turn of who had its first
+occurrence, for as long as they are on the chore, and the next one with an occurrence is the next person's: a week without
+any is nobody's turn. An occurrence belongs to the week of the day that the schedule gave it, also when it is moved or done
+later. Who is away is passed over, and who stands in for the rest of a week still has their own. The day that a week starts on is the household's
+(`HouseholdProfile.weekStartDay`, Monday where it is empty). A chore with no date has no week, so its turn changes each time.
 
 **Two people at once.** The occurrence is locked while it closes. The second person is told "Noah did this" and gets no
 error. Closing one that is already closed changes nothing, so a Done that is sent twice makes no second one. The one
@@ -474,7 +480,7 @@ others see the name on a chore that has one and can keep it.
 
 | Line | Contents |
 | --- | --- |
-| **Layout** | Board. First as a list grouped by day, this week, where what is to do is there once for each chore, with its next day, also one that comes again before Sunday; `next` as a grid of people by days, scrolling sideways on a phone |
+| **Layout** | Board. First as a list grouped by day, this week, where what is to do is there once for each chore, with its next day, also one that comes again before the week ends; then (`as=grid`, built) as a grid of people by days, this week or the next, scrolling sideways on a phone, where the days that are over are left out. The grid has each day of a chore with whose turn it is if all before it is done on its day (`find#ChoreDays`), and only the next day of one that goes by when it was last done. What was done is a row of its own, not in the row of a person |
 | **Sections and tabs** | Filter by person, by place (the places named on these chores), by state. By person it shows what is to do, and not what was done. *Anyone* is its own group; what waits from before the week comes first, and what was done stands on the day it was done. A chore in another time zone than the household's has the days of its own, and is on the nearest day of this week. Where there are more than the page takes at once (500), it says so |
 | **Forms** | `WeekChores`, list: name, due, whose turn, state, who did it; service `find#ChoreOccurrences` (proposed) |
 | **Actions** | Row: Done or I did it, I'll do it. With `CHORE_EDIT`: give it to someone else (`give#ChoreOccurrence`, this time alone), move, skip |
@@ -1046,6 +1052,7 @@ are audit logged on update.
 | `firstDueDate`, `dueTime` | A local date and an optional local time, never an instant. A time of day is text, `HH:mm`, as in Mantle's schedules, here and in `movedTime` and `reminderTime` |
 | `timeZone` | Empty for the household's |
 | `assignmentEnumId` | One person, turns, anyone |
+| `turnPeriodEnumId` | With turns: each time, each week, each month (type `ChoreTurnPeriod`). Empty is each time |
 | `passedEnumId` | It stays, or it moves on |
 | `helpNote` | "An adult helps with the oven" |
 | `lookRequired`, `lookReason`, `lookPartyId` | Y needs a reason. Empty party: anyone with `CHORE_ACCEPT` |
@@ -1260,7 +1267,7 @@ BOSS's own [Maintenance research](../../mr-boss/plan/research-maintenance.md) co
 | Insurance list | PDF and CSV | InsuranceList | Photos and values; only with `HOUSEHOLD_VALUE_VIEW` |
 | Labels | Print and PDF | BelongingLabels | QR with the HOME link; the name and the number in print beside it |
 | Thing or vehicle history | PDF and CSV | BelongingDetail, VehicleDetail | For a buyer or an insurer. Prices left out unless chosen |
-| Chore week | PDF | Everyone | For the fridge door: names, chores and days, nothing about last week |
+| Chore week | PDF | Everyone | For the fridge door: names, chores and days from today on, or of next week; nothing about what is over or late |
 | Chore list, belongings, fuel and readings | CSV | Each list | What the viewer may see |
 | Belongings import | CSV | BelongingImport | Mapping of columns, a look at every row, then create; place and box by name, made only when the person says so. A row that was brought in before, by its number in the old list and its name together or by all it says, adds nothing and changes nothing: what somebody put right here since is not undone by an old file. A row of the same name that says something else in one or two places may be the same: it is left out until the person chooses it. A number that another thing has makes no row the same, as two lists may both begin with 1. Each thing is written down as the import's while it is added, so that an import that was interrupted goes on and can be taken back. It is taken back by the rule of *Take back* (§6.3), and what anybody has changed since stays. What is kept of an import is deleted after 7 days. A plate or a VIN is taken for a thing whose kind is a vehicle, and else the row is left out and says so |
 | Vehicle import | CSV | VehicleDetail, `later` | Readings and fuel entries exported from another log |
