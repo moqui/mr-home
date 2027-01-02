@@ -734,7 +734,7 @@ const search = p => repairs.search({...p, organizationPartyId: textOrNull(p.orga
 function find(p) {
     const here = repairs.home(p.organizationPartyId)
     const {assetId, facilityId} = {assetId: textOrNull(p.assetId), facilityId: textOrNull(p.facilityId)}
-    const {repairList, count, pageIndex, pageSize, isCut, most} = repairs.list({
+    const {repairList, stateCounts, count, pageIndex, pageSize, isCut, most} = repairs.list({
         organizationPartyId: here,
         state: ["open", "done", "all"].includes(p.state) ? p.state : "open",
         isMine: yes(p.isMine),
@@ -743,10 +743,13 @@ function find(p) {
         facilityIds: !assetId && facilityId ? belongings.inside(facilityId, belongings.places(here)) : null,
         pageIndex: p.pageIndex,
         pageSize: p.pageSize,
-        pageNoLimit: p.pageNoLimit
+        pageNoLimit: p.pageNoLimit,
+        perState: p.perState,
+        endedFrom: p.endedFrom
     })
     return {
         repairList,
+        stateCounts,
         // the newest ones alone were looked through
         cutAt: isCut ? most : null,
         repairListCount: count,

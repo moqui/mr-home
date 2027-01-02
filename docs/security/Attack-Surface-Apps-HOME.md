@@ -255,7 +255,7 @@ Its pages are Home, Photos with one photo at its address, the photos on a map, A
   like one that is not there.
 - **A child** adds a chore for themself or for anyone, changes one that only they are on, and names nobody else. Nothing tells an adult what a child did, skipped or left.
 - **The week as a grid and its PDF** (`Everyone?as=grid`, `Everyone/pdf`) are `find#ChoreDays`, which finds the chores as `find#ChoreOccurrences` does: all of the household with `CHORE_VIEW`, else those that
-  name the person. Days to come name whose turn it is then, of the people on that chore. The PDF is made of the same rows as the page for the person who asks, is kept nowhere, and its address answers nobody outside the household, nor
+  name the person. Days to come name whose turn it is then, for who has `CHORE_VIEW` or is on that chore: who was given one time of it alone has that one and no more. The PDF is made of the same rows as the page for the person who asks, is kept nowhere, and its address answers nobody outside the household, nor
   somebody who left. Names are written as text in both (`HomeChoreGrid`, `ChoreRounds`).
 - **Files.** `Chores/RecordFiles` answers for a chore alone, whose files those read who see it and those change who change it (`create#ChoreContent`, `check#ChoreEditable`). The root (`RecordPanels.js`) has a list of the
   requests that it lets through, each for a chore, and refuses any other by its name, whatever is sent with it, before the panel runs: so also those for one's drives (`pickerData`, `pickerFolder`,
@@ -282,8 +282,8 @@ another household is answered like one that is not there.
   price or a note, and looks for no word in them. What has left, a closed place and a box that has ended are not found there. The index of records gives a household's to nobody.
   Repairs are found by what is wrong, by the thing or the place and by number, by `search#Repairs`, which looks through what the person's own list of repairs has and nothing else: who sees no repair but their own learns of no other, by a count neither.
 - **The board of repairs** (`Repairs/Board`, `RepairMove`) has the cards that `find#Repairs` gives the person. A move is the service of the repair's page with the revision that the card was read with, and that service decides again; a card put where
-  more is asked, or that the person may not move, is refused and nothing is written. One's own last moves are in the session, as the repair's id and two revisions (`HomeRepairBoard`).
-- **The history of a thing as a file** (`BelongingDetail/History`, `VehicleDetail/History`, as CSV and by `historyPdf`) is `get#AssetHistory`, page after page for the person who asks, up to 2,000 entries, and is kept nowhere. What the thing cost is in it
+  more is asked, or that the person may not move, is refused and nothing is written. One's own moves are in the session by user and repair, as two revisions, and end with it as they sign out (`HomeRepairBoard`).
+- **The history of a thing as a file** (`BelongingDetail/History`, `VehicleDetail/History`, as CSV and by `historyPdf`) is `get#AssetHistory`, page after page for the person who asks, all of it as CSV and the latest 2,000 entries as PDF, and is kept nowhere. What the thing cost is in it
   only where they ask for that and hold `HOUSEHOLD_VALUE_VIEW`; the numbers of papers are left out. A cell that starts a formula is written as text (`HomeHistoryFile`).
 - **Repairs of who left** are under Needs someone (`find#UnassignedRepairs`) for who holds `HOUSEHOLD_MEMBER_MANAGE` and may also see and give repairs. Who leaves or becomes a guest has none from then on, and a page that was open before is refused.
 - **Links.** A place, a thing and a box open from a stored link, a notice or the map in the household they are of, for who sees them there; for anybody else there is no link.

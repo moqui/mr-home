@@ -33,7 +33,7 @@ still right. So it is when somebody changed the day of a visit in the calendar. 
 
 ### The board
 
-**Board** in **Repairs** shows the same repairs in columns: **To do**, **Working on it**, **Waiting** and **Done**, with what was done in the last thirty days. Drag a card to **Working on it** and the repair is started, or goes on.
+**Board** in **Repairs** shows the same repairs in columns: **To do**, **Working on it**, **Waiting** and **Done**, with what was done in the last thirty days. A column with many cards has the first ones, and says above them how many more the list has. Drag a card to **Working on it** and the repair is started, or goes on.
 Whatever needs an answer first is under **Move** on the card: what it waits for, and how it went. **Move** does all the steps, by keyboard and on a phone too. A card that you may not move there, or that somebody else changed, goes back and
 a message says why. Giving it to somebody and dropping it are on the page of the repair.
 

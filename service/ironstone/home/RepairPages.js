@@ -126,6 +126,8 @@ function find(asked) {
         facilityId: textOrNull(asked.facilityId),
         pageIndex: asked.pageIndex,
         pageSize: asked.pageSize,
+        perState: asked.perState,
+        endedFrom: asked.endedFrom,
         // all of them on one page, for a file
         pageNoLimit: ec.context.get("pageNoLimit")
     })
@@ -134,6 +136,7 @@ function find(asked) {
     return {
         failure,
         repairList: rows,
+        stateCounts: out?.stateCounts || {},
         ...Object.fromEntries(
             Object.entries(out || {}).filter(([name]) => name.startsWith("repairListPage") || name === "repairListCount")
         ),

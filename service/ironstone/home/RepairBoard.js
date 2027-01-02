@@ -10,8 +10,8 @@ const acts = ec.resource.script("component://mr-home/service/ironstone/home/Repa
 const L = words => ec.l10n.localize(words)
 const here = () => ec.context.get("householdPartyId")
 const COLUMNS = ["toDo", "working", "waiting", "done"]
-// As many cards as somebody looks through, and the days that what is done stays
-const MOST = 200
+// As many cards of a column as somebody looks through, and the days that what is done stays
+const MOST = 60
 const DONE_MOST = 20
 const DONE_DAYS = 30
 
@@ -23,51 +23,59 @@ function idsOf(key) {
     const [, kind, id, revision] = /^([wr])-(.+)-([^-]*)$/.exec(text(key)) || []
     return {ids: kind === "w" ? {workEffortId: id} : {requestId: id || null}, revision}
 }
-function find(asked) {
+// most, doneMost: of each column, and of Done
+function find(asked, {most = MOST, doneMost = DONE_MOST} = {}) {
     const of = {isMine: asked.isMine, words: asked.words, assetId: asked.assetId, facilityId: asked.facilityId}
-    const open = pages.find({...of, show: "open", pageSize: MOST})
-    const ended = pages.find({...of, show: "done", pageSize: DONE_MOST})
-    const since = Number(ec.user.nowTimestamp) - DONE_DAYS * 86400000
-    const isShown = ({state, endedAt}) => state === "done" && Number(endedAt) > since
-    const more = open.repairListCount - open.repairList.length
+    const open = pages.find({...of, show: "open", perState: most})
+    const endedFrom = new Date(Number(ec.user.nowTimestamp) - DONE_DAYS * 86400000)
+    const ended = pages.find({...of, show: "done", perState: doneMost, endedFrom})
+    // what was dropped is in the list alone
+    const shown = [...open.repairList, ...ended.repairList].filter(({state}) => COLUMNS.includes(state))
+    const counts = {...open.stateCounts, ...ended.stateCounts}
+    // a column says how many more there are than its cards
+    const labelOf = state => {
+        const {stateText} = pages.stateWords(state)
+        const more = (counts[state] || 0) - shown.filter(row => row.state === state).length
+        return more > 0
+            ? says("${state}, ${count} more in the list##Repairs", {state: stateText, count: ec.l10n.format(more, "#,##0")})
+            : stateText
+    }
     return {
         ...open,
-        repairList: [...open.repairList, ...ended.repairList.filter(isShown)].map(row => ({
+        repairList: shown.map(row => ({
             ...row,
             repairKey: keyOf(row),
             stoodText: pages.joined([row.sinceText, row.waitText || row.howText])
         })),
         isFiltered: ["words", "assetId", "facilityId"].some(name => text(asked[name])) || asked.isMine === "Y",
         columns: COLUMNS,
-        columnLabels: Object.fromEntries(COLUMNS.map(state => [state, pages.stateWords(state).stateText])),
-        moreText: more > 0 ? says("${count} more are in the list.", {count: ec.l10n.format(more, "#,##0")}) : null
+        columnLabels: Object.fromEntries(COLUMNS.map(state => [state, labelOf(state)]))
     }
 }
 
 // ===== a move =====
 // What one's own moves made of a repair since the page read it: the page keeps the key of then, as it is not drawn again for a move of its own
-const MINE = "home.repairBoard"
-const moved = () => JSON.parse(text(ec.web?.sessionAttributes?.get(MINE)) || "{}")
-function keep(id, was, now) {
-    const kept = Object.entries(moved()).filter(([each]) => each !== id)
-    ec.web?.sessionAttributes?.put(MINE, JSON.stringify(Object.fromEntries([...kept.slice(-49), [id, {was, now}]])))
-}
-const idOf = ids => ids.workEffortId || ids.requestId
+// Each repair has its own attribute, so that two cards moved at once do not lose one another's, and each person theirs, as another may sign in to the same session
+const mineOf = ids => ["home.repairBoard", ec.user.userId, ids.workEffortId || ids.requestId].join(".")
+const keep = (ids, was, now) => void ec.web?.sessionAttributes?.put(mineOf(ids), JSON.stringify({was, now}))
 const revisionNow = (ids, revision) => {
-    const mine = moved()[idOf(ids)]
+    const mine = JSON.parse(text(ec.web?.sessionAttributes?.get(mineOf(ids))) || "null")
     return mine?.was === revision ? mine.now : revision
 }
 const refuse = words => void ec.message.addError(L(words))
+function readNow(ids) {
+    try {
+        return mantle.read(ids, here())
+    } catch (error) {
+        if (!lib.reasonCode(error)) throw error
+        return null
+    }
+}
 // toState: the column. Every answer but a move that is done is a refusal, which puts the card back
 function move({repairKey, toState}) {
     const {ids, revision} = idsOf(repairKey)
-    let repair
-    try {
-        repair = mantle.read(ids, here())
-    } catch (error) {
-        if (!lib.reasonCode(error)) throw error
-        return refuse("That is not available")
-    }
+    const repair = readNow(ids)
+    if (!repair) return refuse("That is not available")
     const can = acts.may(repair)
     if (can.state === text(toState)) return
     const expectedRevision = revisionNow(ids, revision)
@@ -89,12 +97,17 @@ function move({repairKey, toState}) {
     if (verb === "wait") return refuse("Say what it waits for: press Move on the card")
     if (verb === "finish") return refuse("Say how it went: press Move on the card, then Done")
     let out = pages.act(verb, {...ids, expectedRevision}, true)
-    if (ec.message.hasError()) return
+    if (ec.message.hasError()) {
+        // the same press twice at once: the other one has put it there, which this transaction may not read
+        const now = ec.transaction.runRequireNew(null, "Reading a repair that was moved meanwhile", () => readNow(ids))
+        if (now && acts.may(now).state === text(toState)) ec.message.clearErrors()
+        return
+    }
     if (isWaiting && !isBegun && text(toState) === "working") {
         out = pages.act("start", {...ids, expectedRevision: out.revision}, true)
         if (ec.message.hasError()) return
     }
-    keep(idOf(ids), revision, out.revision)
+    keep(ids, revision, out.revision)
 }
 function why(can, verb) {
     if (can.isFree && verb !== "finish")

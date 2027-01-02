@@ -38,7 +38,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link url="." text="Show all##Repairs" icon="sym_o_close" link-type="anchor-button" style="m-touch" parameter-map="{words:null, isMine:null, assetId:null, facilityId:null}"/>
         </container></widgets></section>
         <label type="p" condition="page.failure" text="${page.failure}"/>
-        <label type="p" style="m-muted" condition="page.moreText" text="${page.moreText}"/>
+        <label type="p" style="m-muted" condition="page.cutText" text="${page.cutText}"/>
         <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; page.isFiltered" text="Nothing like that."/>
         <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; !page.isFiltered &amp;&amp; page.seesAll" text="Nothing is broken, or nobody has said so."/>
         <label type="p" condition="!page.failure &amp;&amp; !repairList.length &amp;&amp; !page.isFiltered &amp;&amp; !page.seesAll" text="Here is what you reported and what somebody gave you to do. There is nothing now."/>
