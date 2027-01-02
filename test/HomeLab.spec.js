@@ -193,6 +193,39 @@ feature("a reason is of what is not in order, and of the line's own protocol; wh
     }
 })
 
+feature("where a household plans care, who looks after the server reads that the job of its notices is paused, with the job to open, and of no household or plan; not once it is on", {
+    when() {
+        const [job, plan] = ["moqui.service.job.ServiceJob", "mantle.work.maintenance.MaintenanceSchedule"]
+        const jobName = "generate_MaintenanceWorkOrders"
+        const key = {maintenanceScheduleId: id("CARE")}
+        system(() => make(plan, {...key, organizationPartyId: id("JONES"), scheduleName: "HLB gutters", statusId: "MschActive"}))
+        const was = rows(job, {jobName})[0].paused
+        const now = paused => {
+            system(() => call("update#" + job, {jobName, paused}))
+            const {attention} = lab("ANN", "get#Server")
+            return Array.from(attention).filter(row => row.title === "Notices of planned care")
+        }
+        try {
+            const paused = now("Y")
+            return {was, paused, on: now("N"), member: lab("BOB", "get#Server").error}
+        } finally {
+            system(() => {
+                call("update#" + job, {jobName, paused: was})
+                call("delete#" + plan, key)
+            })
+        }
+    },
+    then({was, paused, on, member}) {
+        was == "Y"
+        paused.length == 1
+        paused[0].stateText == "Paused"
+        JSON.stringify(paused[0].place).includes("generate_MaintenanceWorkOrders") == true
+        JSON.stringify(paused).match(/HLB|Jones/) == null
+        on.length == 0
+        member != null
+    }
+})
+
 feature("the server's page answers who looks after it alone, and says what is not in a backup", {
     when() {
         system(clearRuns)
