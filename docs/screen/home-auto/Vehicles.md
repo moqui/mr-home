@@ -45,6 +45,8 @@ The last day of each paper is in the calendar too, without its number, for who t
 
 **CSV** on **All readings** and on **Fuel** saves the whole list, in the household's units and days.
 
+**Save as a file** under **History** gives all that happened to it, with its plate, its VIN and its serial number, as a PDF or a CSV file for a buyer or an insurer. What it cost is not in it unless you choose that.
+
 ### Who sees and changes what
 
 Everyone with Home & Auto sees the vehicles and their papers, a child too. Adults add and change, and a child does where who organizes the household allows it. What a vehicle cost is shown
