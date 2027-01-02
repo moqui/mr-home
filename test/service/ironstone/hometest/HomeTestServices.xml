@@ -27,21 +27,31 @@
         <actions><script>message = [itemKey, actionKey, text, undo, householdPartyId, ec.user.userId, personPartyId, operationKey, pressedDate].filter((part) => part != null &amp;&amp; part !== '').join(' '); canUndo = true</script></actions>
     </service>
     <!-- the owners of made-up layers of a calendar, of HomeCalendarLayers: one that an app of HOME has, which says in each title what request it was asked
-        in, and one with more events than a calendar takes, which looks at no request -->
+        in, and one with more events than a calendar takes, which looks at no request. What fails is in a preference of the person: a household whose
+        reading throws, one where an error of the database is passed over, and the whole of it -->
     <service verb="get" noun="LayerEvents" allow-remote="false" read-only="true">
         <implements service="mantle.work.CalendarDavServices.define#ProjectionOwner"/>
         <actions><script><![CDATA[
             const access = ec.resource.script('component://mr-mantle/service/mantle/Access.js')
+            const old = Number(ec.user.nowTimestamp) - 120 * 86400000
             const day = (uid, summary, {fromDay, thruDay}) => ({uid, summary, allDay: true, startDate: '2030-05-01', endDate: '2030-05-02', lastModified: fromDay + thruDay})
             const own = ec.user.userAccount.partyId
+            const fails = ec.user.getPreference('HYL_FAILS')
+            if (fails === 'all') throw new Error('The made-up layer fails as a whole')
             ec.context.putAll(ec.resource.script('component://mr-mantle/service/mantle/work/CalendarLayers.js').answer('Chores', context, {
                 ofHousehold(home, window) {
-                    if (home === 'HYL_BROKEN') throw new Error('The made-up layer fails here')
+                    if (fails === home) throw new Error('The made-up layer fails here')
+                    if (fails === 'database ' + home) try {
+                        ec.entity.makeValue('moqui.basic.EnumerationType').set('enumTypeId', 'UserPreferenceKey').create()
+                    } catch (error) { ec.logger.info('The database refuses it: ' + error.message) }
                     const may = access.hasIn('CHORE_EDIT', home) ? 'arranges' : 'does'
                     return [{...day('hyl-' + home, `${home} in ${access.household()}: ${may}`, window), recordEntityName: 'mantle.party.Party', recordId: own},
-                        day('hyl-both', 'In each of them', window)]
+                        day('hyl-both', 'In each of them', window)].concat(window.start < old ? day('hyl-old-' + home, 'Long ago', window) : [])
                 },
-                ofNone: (window) => [day('hyl-own-' + own, 'Own in ' + access.household(), window)]
+                // half an hour before the end of the two days of 2030 when Chicago's clocks change, with the days that were asked for
+                ofNone: (window) => ['2030-03-11T04:30Z', '2030-11-04T05:30Z'].map(Date.parse).filter(start => start >= window.start && start < window.end)
+                    .map(start => ({uid: 'hyl-late-' + start, summary: `Late of ${window.fromDay} to ${window.thruDay}`, start, end: start + 1200000}))
+                    .concat(day('hyl-own-' + own, 'Own in ' + access.household(), window))
             }))
         ]]></script></actions>
     </service>

@@ -999,7 +999,8 @@ one type. HC-CONTEXT:
 - Layers from other apps (birthdays, meals, chores, school plans, bills) are switches, read-only here, each opening its
   own app. A layer shows only what its app would show the viewer. Birthdays come from contacts who have one. Each app
   adds its layer as a row of Mantle's `CalendarProjection` with an owner service, the app it belongs to and whether it shows
-  at first (`HK-CALENDAR`), so HOME's calendar lists HOME's layers for the household in use. A phone gets those that are on.
+  at first (`HK-CALENDAR`), so HOME's calendar lists HOME's layers for the household in use. A phone gets those that are on,
+  which the calendar says beside them; for somebody in more than one household each event there ends with the household's name.
 - An event is in one calendar. "Who sees it" follows the calendar: moving an event from Mine to Household says so before
   saving. An event made in the household calendar is owned by the household; one moved there keeps its organizer, and is
   the household's by its calendar (§5.1).
