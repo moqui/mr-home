@@ -10,6 +10,8 @@ const lib = ec.resource.script("component://mr-mantle/service/mantle/ledger/Enti
 const {text, unique} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const belongings = ec.resource.script("component://mr-mantle/service/mantle/product/BelongingAccess.js")
 const {says, call, list, part, ofPage} = ec.resource.script("component://mr-home/service/ironstone/home/PlacePages.js")
+const print = ec.resource.script("component://mr-home/service/ironstone/home/PdfPages.js")
+const {html} = print
 const BELONGINGS = "mantle.product.BelongingServices."
 const SETTINGS = "ironstone.home.HomeAutoSettings"
 const L = words => ec.l10n.localize(words)
@@ -142,7 +144,7 @@ const sheetText = ({page, size, grid}) => {
 }
 const sheetOptions = () => Object.entries(SHEETS).map(([key, sheet]) => ({key, text: sheetText(sheet)}))
 // The paper of the household's country, by how it counts: Letter where miles are
-const usualSheet = () => (ec.context.get("householdContext")?.unitSystemEnumId === "HusUsCustomary" ? "letter30" : "a4x21")
+const usualSheet = () => (print.isLetter() ? "letter30" : "a4x21")
 const whole = (value, [low, high], other) => {
     const number = Number(text(value))
     return text(value) && Number.isInteger(number) && number >= low && number <= high ? number : other
@@ -240,7 +242,6 @@ function page(given) {
         shownList: coded(labels.slice(0, SHOWN))
     }
 }
-const html = value => WebUtilities.encodeHtml(String(value ?? ""))
 // What is printed, a whole document: each label at its place on a page of that size. The code is as large as the label lets it be, up to 30 mm
 function printed(given) {
     const asked = {...given, ...firstOf(given)}
@@ -270,10 +271,10 @@ function printed(given) {
                 .map(one)
                 .join("")}</div>`
         )
-    return `<!DOCTYPE html>
-<html lang="${html(text(ec.user.locale).replace("_", "-"))}"><head><meta charset="utf-8"><title>${html(L("Labels"))}</title><style>
-@page{size:${paper[0]}mm ${paper[1]}mm;margin:0}
-body{margin:0;background:#fff;color:#000;font:${isSmall ? 7 : 10}pt Helvetica,Arial,"Noto Sans SC","Microsoft YaHei",sans-serif}
+    return print.document({
+        title: L("Labels"),
+        style: `@page{size:${paper[0]}mm ${paper[1]}mm;margin:0}
+body{margin:0;background:#fff;color:#000;font:${isSmall ? 7 : 10}pt ${print.FONTS}}
 .sheet{position:relative;width:${paper[0]}mm;height:${(paper[1] - 0.2).toFixed(1)}mm;overflow:hidden;break-after:page}
 .sheet:last-child{break-after:auto}
 .label{position:absolute;box-sizing:border-box;width:${size[0]}mm;height:${size[1]}mm;padding:1.5mm;overflow:hidden;display:flex;align-items:center;gap:1mm}
@@ -281,36 +282,25 @@ body{margin:0;background:#fff;color:#000;font:${isSmall ? 7 : 10}pt Helvetica,Ar
 .words{flex:1;min-width:0;overflow-wrap:anywhere}
 .words b,.words span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .words span{margin-top:0.5mm}
-.words i{display:block;margin-top:${isSmall ? 5 : 8}mm;border-bottom:0.2mm solid #000}
-</style></head><body>${sheets.join("")}</body></html>`
+.words i{display:block;margin-top:${isSmall ? 5 : 8}mm;border-bottom:0.2mm solid #000}`,
+        body: sheets.join("")
+    })
 }
-// The answers of Print and of PDF. Where nothing is left to print, or this server makes no PDF, a page says so
-const sorry = words =>
-    ec.web.sendTextResponse(
-        `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${html(L("Labels"))}</title></head><body><p>${html(words)}</p></body></html>`,
-        "text/html",
-        null
-    )
+// The answers of Print and of PDF. Where nothing is left to print a page says so
+const nothing = () => print.sorry(L("Labels"), L("There is no label to print. Go back and choose again."))
 function sendPrint(asked) {
     const document = printed(asked)
     if (document) ec.web.sendTextResponse(document, "text/html", null)
-    else sorry(L("There is no label to print. Go back and choose again."))
+    else nothing()
 }
 function sendPdf(asked) {
     const document = printed(asked)
-    if (!document) return sorry(L("There is no label to print. Go back and choose again."))
-    try {
-        ec.web.sendBytesResponse(
-            ec.resource.xslFoTransform(document, null, null, "application/pdf"),
-            "application/pdf",
-            true,
-            "labels.pdf"
-        )
-    } catch (error) {
-        ec.logger.error("The labels were not made into a PDF: " + (error?.message ?? error))
-        ec.message.clearErrors()
-        sorry(L("This server makes no PDF now. Go back and press Print instead."))
-    }
+    if (!document) return nothing()
+    print.sendPdf(document, {
+        title: L("Labels"),
+        fileName: "labels.pdf",
+        noPdf: "This server makes no PDF now. Go back and press Print instead."
+    })
 }
 
 // ===== the numbers of boxes to come =====
