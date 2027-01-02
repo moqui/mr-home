@@ -117,7 +117,7 @@ With AP22 the slices A to E of §14 are complete: what the design calls the firs
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| AP29 | The layers Chores and House & car (§1.3), off until chosen, on `HK-CALENDAR` as [Projects' plan](impl-projects.md#hk-calendar) builds it. Their owner services answer what the app shows this person: a chore's name and day, a repair, care that is due, a paper's end. PP5 is built before it, in batch 2 | |
+| AP29 | The layers Chores and House & car (§1.3), off until chosen, on `HK-CALENDAR` as [Projects' plan](impl-projects.md#hk-calendar) builds it. Their owner services answer what the app shows this person: a chore's name and day, a repair, care that is due, a paper's end. PP5 is built before it, in batch 2 |built, reviewed: `CalendarLayerEvents.js` with `CalendarLayerServices.xml`, the rows of `data/HomeSetupData12CalendarLayers.xml`. Chores has one's own and those that nobody has. Care that goes by a meter has no day before the meter was read to have reached it. What cannot be read is named on the page, and a phone keeps what it has. For AP27: a grid that shows later times extends `ChoreFinds.dueDays`. No real phone was tried. Not in a full run |
 
 A screen's terminal twin comes with the screen.
 
@@ -431,6 +431,8 @@ seen in a run. The design is corrected in each.
 | FA98 | What nobody else has touched can be taken back | A thing that somebody else had written a note on went, and the note with it | Notes, answers and followers of others keep it, and any tag (AP26) |
 | FA99 | The records of an import say `generic-access="none"` | Tools' Export leaves them out, but for who holds `ADMIN_BACKUP_DOWNLOAD`, as the group `ADMIN` does: then it is a full backup | As FA84; the security page says so (AP26, AP28) |
 | FA100 | The places of a household are read in one pass | `find#Places` copied its list for each place, so the time grew with the square | One pass: 330 ms became 24 with 606 places (AP26) |
+| FA101 | Chores shows one's own or the household's | Nothing in the app tells adults of a child's chores, and such a layer would | One's own and those that nobody has, as My chores (AP29, design §1.3) |
+| FA102 | A paper names its thing | One without a name showed its id | Its kind (AP29) |
 
 ## 6. Later
 

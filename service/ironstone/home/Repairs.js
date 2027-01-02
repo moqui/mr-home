@@ -322,6 +322,17 @@ const visitsOf = (workEffortId, here) =>
         ),
         here
     ).filter(row => row.sourceReferenceId === VISIT)
+// The days of contacts in the calendar of the household, for who reads them there: a Map of the repair (workEffortId) to the day, as the page of each has it. None where no contact comes for it any more
+function visitDays(workEffortIds, here) {
+    const withContact = Array.from(new Set(repairs.assigneesOf(workEffortIds, CONTRACTOR).map(row => row.workEffortId)))
+    const days = withContact.map(workEffortId => {
+        const visit = visitsOf(workEffortId, here).pop()
+        const event = visit && {workEffortId: visit.workEffortId, permission: "none"}
+        const isSeen = event && run("mantle.work.EventServices.check#EventAccess", event)?.canView
+        return [workEffortId, isSeen ? whenOf(visit, here).day : null]
+    })
+    return new Map(days.filter(([, day]) => day))
+}
 // When it is: {day, time (null for all day), isToCome}
 function whenOf(visit, here) {
     const zone = zones.organizationZone(here)
@@ -713,6 +724,19 @@ function find(p) {
 
 ;({
     ...{find, search, findUnassigned, report, take, removeContractor, start, wait, goOn, finish, drop, serviceDone},
-    ...{may, turned, mayFixAtOnce, maySay, candidates, contactsOf, visitsOf, visitRevisionOf, whenOf, calendarOf, meterOf},
+    ...{
+        may,
+        turned,
+        mayFixAtOnce,
+        maySay,
+        candidates,
+        contactsOf,
+        visitsOf,
+        visitDays,
+        visitRevisionOf,
+        whenOf,
+        calendarOf,
+        meterOf
+    },
     ...{HOLDS, REJECTS, CANCELS, PICTURES, extensionOf, ASSET}
 })

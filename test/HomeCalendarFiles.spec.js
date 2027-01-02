@@ -125,17 +125,19 @@ feature("the calendars of a home are one's own and the household's, whose name B
         return {
             home: offered(bob),
             guest: offered(setup("GUS")).length,
-            rooms: [bob.roomOptions, bob.projectionList].map(list => (list || []).length),
+            rooms: (bob.roomOptions || []).length,
+            layers: Array.from(bob.projectionList || [], ({projectionId, shown}) => [projectionId, !!shown].join()),
             urls: [bob.settingsUrl, bob.preferencesUrl],
             work: offered(atWork("BOB", COMMONS + "CalendarServices.get#CalendarSetup", {})).filter(text =>
                 /JONES|HCF/.test(text)
             )
         }
     },
-    then({home, guest, rooms, urls, work}) {
+    then({home, guest, rooms, layers, urls, work}) {
         home == ["household: Household: Everyone in JONES HCF sees it", "mine: BOB Jones: Only you see it"]
         guest == 1
-        rooms == [0, 0]
+        rooms == 0
+        layers == ["HomeChores,false", "HomeHouseAndCar,false"]
         urls ==
             [
                 "/qapps/HomeCommons/Settings/Calendars?householdPartyId=" + HOME,

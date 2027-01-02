@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What HOME's apps show in a calendar (Mantle's CalendarLayers.js), on the page of the calendar and on a phone. Each is off until the person turns it on, as what is on goes to
+    their phone, where others may read it: no row here has shownAtFirst. Who sees what of one is said by its service (CalendarLayerServices.xml). -->
+<entity-facade-xml type="seed">
+    <mantle.work.calendar.CalendarProjection calendarProjectionId="HomeChores" appKey="Chores" title="Chores" description="The days of your chores, and of those that nobody has yet"
+            sequenceNum="10" ownerServiceName="ironstone.home.CalendarLayerServices.get#ChoreDays"/>
+    <mantle.work.calendar.CalendarProjection calendarProjectionId="HomeHouseAndCar" appKey="HomeAndAuto" title="House &amp; car"
+            description="Repairs that are planned, care that is due, and the last days of papers" sequenceNum="20"
+            ownerServiceName="ironstone.home.CalendarLayerServices.get#HouseAndCarDays"/>
+</entity-facade-xml>

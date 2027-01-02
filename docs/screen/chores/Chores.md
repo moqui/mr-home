@@ -55,6 +55,13 @@ top that it was not sent, and you can send it again or discard it.
   March or in September by the country of the home's address. Where that does not say it, you are asked, and can answer
   that you have no seasons. **Change** asks again. The lawn and the garden begin in their season.
 
+### In the calendar
+
+**Chores** under **Also show** in the calendar puts your chores on their days, and those that nobody has yet. It is off until you
+turn it on, and then on your phone too, if that syncs your calendars. You see the name and the day there, and not the time. What
+others have is not there. Of a chore that comes again only the next time is there. One that is late stays on its day, and one that is done, skipped or
+paused leaves. Press one to open it. In the calendar nothing can be changed.
+
 ### Who sees and changes what
 
 Everyone of the household sees its chores. You change those that nobody is on but you and

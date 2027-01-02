@@ -412,11 +412,12 @@ other's.
 - **Payees** are the text on the entry, with an optional link to a contact. They are not parties: a party is found by
   everyone who may search contacts, and a private entry's payee must not appear there. "Rename payee" changes the
   entries the person may change and offers a rule for future statements.
-- **Tags** use `mantle.record.RecordTagDefinition` and `RecordTag`. Their names are the household's vocabulary, so the
-  tag dialog says that everyone in the household can read a tag's name, though not what it is on. Today only a holder of
-  BOSS's support policy may make one, five tags of customer support are offered to every organization, and a tag's row
-  names its record to everybody of the organization. The other apps change this for households before Money comes:
-  Projects the rule for such rows, to which Money adds its records, and Kitchen a household's own tags (HF-23).
+- **Tags** use `mantle.record.RecordTagDefinition` and `RecordTag`, by the household's rule that
+  [Kitchen](design-kitchen.md#82-existing-records-what-is-used-and-what-is-not) has (HF-23). A new tag on an entry that
+  not everybody in the household finds is its writer's own: only who finds the entry reads its name. Two people with a
+  joint account who want one list of tags for it say of a new tag that it is for the household; the dialog says that then
+  everyone there can read its name, though not what it is on. A tag's row names its record to everybody of the
+  organization until Money adds its records to the rule for such rows, which Projects builds.
 
 ### Categories
 
@@ -568,7 +569,8 @@ statement was started, changed and finished, the balances it had before a change
 transaction. An audited field keeps its old value there when it is changed or cleared, and nothing can be erased from
 that log. So Money writes no words and no account numbers into one: no name for a statement (`statementReference`), no
 account or routing number, no reason for a reversal, and for a statement that is reopened or a bank line that is ignored
-a reason from a fixed list (`noReconcileReason`). A tag's name stays too: it is the household's (§3.6).
+a reason from a fixed list (`noReconcileReason`). The name of a household's tag is in no log. Their own tags go as
+they leave, and on an entry of somebody else stay as that one's (§3.6).
 
 When an organizer ends the membership without waiting for the person, accounts of household money pass to a holder of
 `PERSONAL_FINANCE_MANAGE`, else to another adult who sees household money; all others are closed, and nothing is
@@ -1227,8 +1229,8 @@ settings through it, and the member lookup reaches child organizations by it.
 - Every total has the words "Counts only the accounts you can see", for everyone and always, also when nothing is left
   out. A sentence that appeared only when something is hidden would tell that something is.
 - What others can still know is stated when it is chosen: that a move came from a private account and who recorded it
-  (§4.3), and a tag's name (§3.6). What the list says of a change that is not possible adds nothing: it is the same
-  whether or not the other account was checked (§3.4).
+  (§4.3), and the name of a tag that its writer made the household's (§3.6). What the list says of a change that is not
+  possible adds nothing: it is the same whether or not the other account was checked (§3.4).
 
 ### 9.2 A child
 
