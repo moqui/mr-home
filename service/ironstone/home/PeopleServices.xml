@@ -194,6 +194,18 @@ along with this software (see the LICENSE.md file). If not, see
         </in-parameters>
         <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/People.js').leave(context)</script></actions>
     </service>
+    <service verb="change" noun="Kind" allow-remote="false">
+        <description>Change what a person is, to one of the changes that get#Person answers (changeList; mantle.party.HouseholdServices.change#MemberKind).
+            CHANGE_UNAVAILABLE for any other, as an adult to a child.</description>
+        <in-parameters>
+            <parameter name="householdPartyId" required="true"/>
+            <parameter name="householdMemberId" required="true"/>
+            <parameter name="memberKindEnumId"/>
+            <parameter name="householdBundleId" required="true"/>
+        </in-parameters>
+        <out-parameters><parameter name="householdMemberId"/></out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/People.js').changeKind(context))</script></actions>
+    </service>
     <service verb="end" noun="Person" allow-remote="false">
         <description>End another person's place in the household, with a reason they are shown (end#Member). Each app does with what it has of
             theirs as it does by itself; the caller is not told whether there was any.</description>

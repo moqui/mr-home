@@ -44,7 +44,7 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <!-- a new kind is a new place: the page goes on with that one -->
     <transition name="changeKind" method="post">
-        <service-call name="mantle.party.HouseholdServices.change#MemberKind" out-map="changed" in-map="{organizationPartyId:householdPartyId, householdMemberId:householdMemberId,
+        <service-call name="ironstone.home.PeopleServices.change#Kind" out-map="changed" in-map="{householdPartyId:householdPartyId, householdMemberId:householdMemberId,
                 memberKindEnumId:memberKindEnumId, householdBundleId:householdBundleId}"/>
         <actions><if condition="!ec.message.hasError()"><set field="householdMemberId" from="changed.householdMemberId"/><message type="success">Changed</message></if>
             <set field="opensHousehold" from="ec.resource.script('component://mr-home/service/ironstone/home/People.js').opensHousehold()"/></actions>
@@ -191,6 +191,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <container-dialog id="SignInDialog" button-text="Give them a sign-in" icon="sym_o_key" title="A sign-in for ${person.name}" width="480" condition="person.canGiveSignIn">
                             <label type="p" text="They get a link that works once and make their own account with it."/>
                             <label type="p" condition="makesHere" text="Or you choose a username here and get a code. With it they choose their own password."/>
+                            <label type="p" condition="makesHere" text="Whoever uses the code could look into what is theirs or was shared with them. They are told who made it."/>
                             <form-single name="GiveSignIn" transition="giveSignIn" recent-auth="true">
                                 <field name="householdMemberId" from="person.householdMemberId"><default-field><hidden/></default-field></field>
                                 <field name="how" from="canMail &amp;&amp; !isChild ? 'email' : 'link'"><default-field title="How">
@@ -292,6 +293,7 @@ along with this software (see the LICENSE.md file). If not, see
                             <label type="p" condition="known.accountEmailAddress" text="You get a new one by email. The household does not see this address here."/>
                             <label type="p" condition="!known.accountEmailAddress &amp;&amp; !isChild" text="Without an email address, only who runs this server can help you when you forget the password."/>
                             <label type="p" condition="!known.accountEmailAddress &amp;&amp; isChild" text="Somebody who organizes your household can help you. With an email address of your own you can do it yourself."/>
+                            <label type="p" condition="isChild" text="Who helps you could look into what is yours or was shared with you. You are told who made a code."/>
                             <form-single name="OwnEmail" transition="saveOwnEmail" map="{emailAddress:known.accountEmailAddress}" recent-auth="true">
                                 <field name="emailAddress"><default-field title="Your email address"><text-line size="40" input-type="email"/></default-field></field>
                                 <field name="submitButton"><default-field title="Save"><submit/></default-field></field>
@@ -302,6 +304,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <container-box><box-header title="Sign-in help"/><box-body>
                             <section name="HelpKept" condition="help.isKept"><widgets>
                                 <label type="p" text="When ${person.name} forgets the password, make a code here. It signs them out everywhere, and they are told who made it."/>
+                                <label type="p" text="Whoever uses the code could look into what is theirs or was shared with them."/>
                                 <link url="makeCode" text="Make a sign-in code" icon="sym_o_password" link-type="hidden-form" recent-auth="true" style="m-touch" parameter-map="{householdMemberId:person.householdMemberId}"/>
                                 <link url="endCode" text="End the code" link-type="hidden-form-link" style="m-touch" parameter-map="{householdMemberId:person.householdMemberId}"/>
                                 <section name="HelpElsewhere" condition="help.isElsewhere"><widgets>

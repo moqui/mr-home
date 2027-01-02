@@ -180,6 +180,22 @@ function changeOptions(member, held, signInHelp, hasInvitation) {
         })
 }
 
+// change#Kind: one of the changes that the person's page offers, and no other: nobody is made a child (becomes)
+function changeKind({householdPartyId, householdMemberId, memberKindEnumId, householdBundleId}) {
+    const {changeList} = getPerson({householdPartyId, householdMemberId})
+    const offered = changeList.find(
+        row => row.householdBundleId === householdBundleId && [row.memberKindEnumId, ""].includes(text(memberKindEnumId))
+    )
+    if (!offered) denied("CHANGE_UNAVAILABLE", "They cannot be changed to that")
+    const {householdMemberId: changedId} = call(HOUSEHOLDS + "change#MemberKind", {
+        organizationPartyId: householdPartyId,
+        householdMemberId,
+        memberKindEnumId: offered.memberKindEnumId,
+        householdBundleId
+    })
+    return {householdMemberId: changedId}
+}
+
 // ===== one person's page =====
 const invitationWords = {
     waiting: "An invitation waits for them.",
@@ -534,6 +550,7 @@ function trustHousehold({householdPartyId, trustedPartyId}) {
     appTextWith,
     addPerson,
     renewInvitation,
+    changeKind,
     getPerson,
     ownPerson,
     storeOwnPerson,
