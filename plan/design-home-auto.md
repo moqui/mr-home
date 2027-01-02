@@ -758,11 +758,20 @@ Trips, live location and driver behavior are not recorded.
 First release: papers with an end date, and the due date of a chore linked to the vehicle, such as "Check tyre
 pressure".
 
-`next`: care plans for the vehicle (§8.4), with these gaps closed. A plan has one trigger today, a calendar one or a
-meter one, and a service that is due "every 12 months or 15,000 km, whichever is first" needs both (`HA-EITHER`). A
-meter plan needs a `ProductMeter` of a catalog product (`METER_REQUIRED`); it is to take the vehicle's own `AssetMeterSetting` too. A
-reading older than 30 days does not make a plan due or not due by itself: the page asks for a new one, and estimates the
-date from the last two readings, marked as an estimate.
+`next`: care plans for the vehicle (§8.4). A household's plan goes by days, by the vehicle's own meter (`AssetMeterSetting`, with no
+catalog product), or by both: "every 12 months or 15,000 km, whichever is first" (`HA-EITHER`). When the last reading is older than 30
+days and nothing known makes the plan due, it is not known whether it is, and the page asks for a new reading. What an old reading had
+reached already is due all the same, as a meter that counts does not go back. The day on which the meter may reach it is
+estimated from the last two readings of two days. It is marked as an estimate and is never the day it is due.
+
+What becomes of the meter does this to a plan:
+
+| The meter | The plan |
+| --- | --- |
+| is replaced or set back | keeps what was used on the old one and counts on with the new one. What was driven between the last reading of the old one and the first of the new is not known and not guessed |
+| gets another unit, before its first reading | keeps its rule, which is shown in the new unit |
+| is taken from the thing | says that there is no meter, and still comes due by its days |
+| has a reading put right or moved to another day | is worked out anew: nothing of a due is stored |
 
 ### 7.4 Screens
 
@@ -886,7 +895,17 @@ is in the same history as a repair. Sent again after an answer that was lost, it
 
 Care by date alone is a chore linked to a thing (§3), and the ideas of §4.8 include it. A care plan is for what a chore
 cannot do: a meter, date or distance, or required steps. It is Mantle's `MaintenanceSchedule`, made by
-`store#MaintenanceSchedule`, active at once, without a procedure.
+`CarePlanServices.store#CarePlan` over `store#MaintenanceSchedule`, active at once, without a procedure.
+
+- It counts from the last time it was done or skipped, and each time starts both of its intervals anew. Before the first time it counts
+  from the day it is made, or from what is said of the last time or of the next. Its days are days where the household lives.
+- Who sees plans (`MAINTENANCE_VIEW`) and plans or looks after repairs (`MAINTENANCE_PLAN` or `_SUPERVISE`) makes, changes, pauses, skips and
+  ends one, and counts a service for it. Who has `MAINTENANCE_EXECUTE` and `_SUPERVISE` says that it is done.
+- **Done now** finishes the work that is open, or writes a finished one. A plan by a meter needs what it reads, as the next time is counted
+  from that (`READING_REQUIRED`), also where the page of the repair finishes its work. Care that ended as not fixed is still to do.
+- **Skip** needs a reason, and counts anew from today, or from its day where that is to come. It takes away work that nobody has started.
+- **Pause** and **End** take away work that nobody has, and leave what somebody has.
+- A service or repair that was done counts for a plan when somebody says so (`credit#CarePlan`), and not by itself.
 
 - The job `generate_MaintenanceWorkOrders` makes the work when it comes due within the lead days. Mantle seeds it
   paused; Home Lab's readiness list shows it when a household has a plan. The job runs with no user, and a household's
@@ -951,8 +970,8 @@ shut-off notes and emergency contacts.
 
 | Form | Kind | Purpose | Highlighted fields | Widgets of note | Services | Derived from |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CarePlans` | list | Plans and next dates | what, thing, next date or reading, last done | — | `find#MaintenanceSchedules`, `find#MaintenanceDue` | BOSS Preventive Plans |
-| `EditCarePlan` | single | The rule | what, thing or place, every N months, every N distance, first due, warn before, instructions | the next three dates as text | `store#MaintenanceSchedule`, `get#MaintenanceDue` | BOSS PlanDetail; lubelog reminders |
+| `CarePlans` | list | Plans and next dates | what, thing, next date or reading, last done | — | `CarePlanServices.find#CarePlans`, whose `state` `due` is what somebody is to look at | BOSS Preventive Plans |
+| `EditCarePlan` | single | The rule | what, thing or place, every N months, every N distance, first due, warn before, instructions | the next three dates as text | `CarePlanServices.store#CarePlan`, `find#CareDates` | BOSS PlanDetail; lubelog reminders |
 
 ## 9. Settings
 
@@ -1107,7 +1126,7 @@ organization filter is empty, so `find#MyChores` finds a guest's chores by their
 | Used | Service | Not used, and why |
 | --- | --- | --- |
 | Repairs | `report#MaintenanceProblem`, `find#MaintenanceReportTargets`, `resolve#MaintenanceReportScan`, `find#`, `triage#MaintenanceRequest`; `find#`, `get#`, `create#`, `store#`, `schedule#`, `take#`, `transition#MaintenanceWorkOrder` | `act#MaintenanceWorkOrders` (bulk dispatch), `find#MaintenanceCandidates` (qualifications and capacity), timers and time, purchase links and `accept#MaintenanceService`, intervention reports, mail intake |
-| Care | `find#`, `get#`, `store#MaintenanceSchedule`, `get#`, `find#MaintenanceDue`, `reconcile#MaintenanceSchedule`, the generation job | Compliance report |
+| Care | `mantle.work.CarePlanServices`: `find#CarePlans`, `get#`, `store#`, `pause#`, `resume#`, `skip#`, `complete#`, `credit#`, `end#CarePlan`, `find#CareDates`; the generation job | Compliance report; `reconcile#MaintenanceSchedule`, which is for fixed dates |
 | Things and places | `find#MaintenanceEquipment`, `find#MaintenanceFacilities`, `record#MaintenanceMeter` | `store#MaintenanceRegistration` (it takes moments and no files; `store#AssetPaper` instead), `change#MaintenanceCustody` (employees only), `move#MaintenanceEquipment` (needs Warehouse's `STOCK_MOVE`), `store#MaintenanceEquipment` (a smaller set of fields than §6.1), downtime, booking, product maintenance rules |
 
 **Which Maintenance screens are mounted.** None in the first two releases. BOSS's
@@ -1297,8 +1316,8 @@ The `HC-` needs used above are specified in [design-core-apps.md](design-core-ap
 | `HA-VALUE` | What it is worth | data model | Mantle | BelongingDetail, InsuranceList | `AssetValuation` and permission `HOUSEHOLD_VALUE_VIEW`; the asset services leave `acquireCost` out of answers without it |
 | `HA-LOAN` | Lent and borrowed | data model | Mantle | Loans, BelongingDetail | `AssetLoan` |
 | `HA-PAPERS` | Kinds of papers | data model | Mantle | VehicleDetail, HomeAutoHome | `AssetRegistration`: a kind (registration, inspection, insurance, other) and `providerPartyId`; `store#MaintenanceRegistration` takes them, and needs a number only for a registration. HOME goes by `store#AssetPaper` (§10.2, §10.3). Built |
-| `HA-METER` | A meter without a catalog product | data model | Mantle | VehicleDetail, CarePlanDetail | `AssetMeterSetting`; `record#MaintenanceMeter` goes by the thing's own setting, built. Care plans are to accept it with `HA-EITHER` |
-| `HA-EITHER` | Date or distance, whichever is first | data model | Mantle, `MaintenancePlans.js` | CarePlanDetail | A third trigger on `MaintenanceScheduleTerm` with both intervals. Completion restarts both. The due answer says which one came first |
+| `HA-METER` | A meter without a catalog product | data model | Mantle | VehicleDetail, CarePlanDetail | `AssetMeterSetting`; `record#MaintenanceMeter` goes by the thing's own setting. A household's care plan takes it too. Built |
+| `HA-EITHER` | Date or distance, whichever is first | data model | Mantle, `MaintenancePlans.js` | CarePlanDetail | A third trigger, `MstEither`, on `MaintenanceScheduleTerm` with both intervals, for households alone: a business's plan has one. Completion restarts both. The due answer says which one came first. Built |
 | `HA-ENERGY` | Fuel and charging | data model | Mantle | VehicleDetail, VehicleCosts | `AssetEnergyEntry`, written with its `AssetMeter` row in one transaction. Built |
 | `HA-HISTORY` | One history of a thing or place | service type | Mantle | Detail pages, HomeAutoHome | `get#AssetHistory` and `get#FacilityHistory`, paged by date, each part under its own check (§10.3). Built, with the parts of later phases open |
 | `HA-MAPS` | Map layers and routes | tool | HOME, with `HC-MAPS` | PlaceDetail, BelongingDetail | `homePlaces` and `homeBelongings` as [initial-design §3.9](initial-design.md#39-maps-places-and-geographic-information) specifies them, and the `MapRoute` rows `facilityDetail` and `assetDetail`. Built, with the adapters' rows and services in Mantle as those of `homePhotos`, and with no `viewPermission`: the framework tells who lacks one that the layer is missing, so the layers are listed for all and answer nothing to who may not see the records |
