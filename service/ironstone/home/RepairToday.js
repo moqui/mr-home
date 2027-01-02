@@ -73,7 +73,10 @@ function plansDue({here}) {
     if (!["MAINTENANCE_VIEW", "MAINTENANCE_EXECUTE", "MAINTENANCE_SUPERVISE"].every(id => access.hasIn(id, here))) return []
     const asked = {organizationPartyId: here, state: "due", pageNoLimit: "true"}
     const {out, failure} = calls.read("mantle.work.CarePlanServices.find#CarePlans", asked)
-    if (failure) ec.logger.error(`Today leaves out the care that is due in ${here}: ${failure}`)
+    if (failure) {
+        ec.logger.error(`Today leaves out the care that is due in ${here}: ${failure}`)
+        ec.resource.script("component://mr-home/service/ironstone/home/Today.js").leftOut(L("The care that is due"))
+    }
     return Array.from(out?.planList || [])
 }
 // Those of them that have no work yet, each as an item for anyone, and where there are more than a day can show, how many more wait in the list. free: what unclaimed had, which has the work of the others

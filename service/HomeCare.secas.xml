@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The visit of a contact for care (ironstone/home/Repairs.js) is an event of HOME's, which Mantle's care plans do not know: where the page of a plan ends its work, done, counted, skipped, paused or ended, what is
+    still to come of it leaves the calendar in the same transaction, as it does when the repair's own page ends it. -->
+<secas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-eca.xsd">
+    <seca id="HomeCareVisitComplete" service="mantle.work.CarePlanServices.complete#CarePlan" when="post-service">
+        <condition><expression>results.endedWorkEffortId</expression></condition>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').endVisitsOf(results.endedWorkEffortId)</script></actions>
+    </seca>
+    <seca id="HomeCareVisitCredit" service="mantle.work.CarePlanServices.credit#CarePlan" when="post-service">
+        <condition><expression>results.endedWorkEffortId</expression></condition>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').endVisitsOf(results.endedWorkEffortId)</script></actions>
+    </seca>
+    <seca id="HomeCareVisitSkip" service="mantle.work.CarePlanServices.skip#CarePlan" when="post-service">
+        <condition><expression>results.endedWorkEffortId</expression></condition>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').endVisitsOf(results.endedWorkEffortId)</script></actions>
+    </seca>
+    <seca id="HomeCareVisitPause" service="mantle.work.CarePlanServices.pause#CarePlan" when="post-service">
+        <condition><expression>results.endedWorkEffortId</expression></condition>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').endVisitsOf(results.endedWorkEffortId)</script></actions>
+    </seca>
+    <seca id="HomeCareVisitEnd" service="mantle.work.CarePlanServices.end#CarePlan" when="post-service">
+        <condition><expression>results.endedWorkEffortId</expression></condition>
+        <actions><script>ec.resource.script('component://mr-home/service/ironstone/home/Repairs.js').endVisitsOf(results.endedWorkEffortId)</script></actions>
+    </seca>
+</secas>

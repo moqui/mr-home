@@ -32,7 +32,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="waiting" type="List"><description>What waits for the person's answer</description></parameter>
             <parameter name="groups" type="List"><description>[{key, label, items}], those with items: earlier, today, later, open, anyone</description></parameter>
             <parameter name="events" type="List"/>
-            <parameter name="failedList" type="List"><description>The names of the sources that failed; the rest is there</description></parameter>
+            <parameter name="failedList" type="List"><description>The names of the sources that failed, and of what a source could not read; the rest is there</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-home/service/ironstone/home/Today.js').todayView(context))</script></actions>
     </service>
@@ -45,7 +45,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="userId"/><parameter name="partyId"/><parameter name="fromDate"/><parameter name="thruDate"/>
             <parameter name="householdPartyId"/>
         </in-parameters>
-        <out-parameters><parameter name="items" type="List"><parameter name="item" type="Map">
+        <out-parameters><parameter name="failedParts" type="List"><description>What it has more and could not read, each as "${name} is not shown now" names it, in the person's language</description></parameter>
+            <parameter name="items" type="List"><parameter name="item" type="Map">
             <description>What get#UserTodayItems says of an item, and here:</description>
             <parameter name="whenText"><description>When it is due in the app's own words; else Today says it by dueDate</description></parameter>
             <parameter name="note"><description>A short caption</description></parameter>

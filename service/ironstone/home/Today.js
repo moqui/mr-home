@@ -39,6 +39,11 @@ function sources(appKeys) {
     return found
 }
 
+// Of a source that is asked now: a part of it that failed, which the day names (failedParts of define#TodayItems)
+function leftOut(name) {
+    ec.context.put("failedParts", Array.from(ec.context.get("failedParts") || []).concat(name))
+}
+
 // ===== the day =====
 function whenOf(item) {
     const [due, start, end] = [item.dueDate, item.startDate, item.endDate].map(toMillis)
@@ -416,6 +421,7 @@ function dayOrNothing(userId) {
 
 ;({
     sources,
+    leftOut,
     todayView,
     act,
     addTask,

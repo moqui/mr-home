@@ -436,6 +436,8 @@ function endVisits(workEffortId, here) {
     })
     return {visit: ended.length ? "ended" : null}
 }
+// Of the work of a care plan that its page ended (HomeCare.secas.xml)
+const endVisitsOf = workEffortId => endVisits(workEffortId, one(WORK, {workEffortId}).organizationPartyId)
 const SERIES = "mantle.work.effort.WorkEffortRecurrence"
 const LATER_DAYS = 5 * 366
 function endLaterDays(visit, here) {
@@ -483,8 +485,15 @@ function takeOff(workEffortId, rows, here) {
     for (const {workEffortPartyId} of rows) uncheckedCall("update#" + PARTY, {workEffortPartyId, thruDate: ec.user.nowTimestamp})
     // the day that it was planned for goes with the contact whose day it was
     const planned = plannedDay(workEffortId, here)
-    if (planned && rows.some(row => row.comments === DAY + planned))
-        uncheckedCall("update#" + WORK, {workEffortId, estimatedStartDate: null})
+    if (planned && rows.some(row => row.comments === DAY + planned)) {
+        // care is due again when its plan says, where its end went with that day
+        const [made] = Array.from(rowsOf("mantle.work.maintenance.MaintenanceOccurrence", {workEffortId}).useCache(false).list())
+        const isMoved = made?.dueDate != null && ms(one(WORK, {workEffortId}).estimatedCompletionDate) > ms(made.dueDate)
+        uncheckedCall("update#" + WORK, {
+            ...{workEffortId, estimatedStartDate: null},
+            ...(isMoved ? {estimatedCompletionDate: made.dueDate} : {})
+        })
+    }
     touch(workEffortId)
     return endVisits(workEffortId, here)
 }
@@ -760,6 +769,7 @@ function find(p) {
         contactsOf,
         visitsOf,
         visitDays,
+        endVisitsOf,
         visitRevisionOf,
         whenOf,
         calendarOf,
